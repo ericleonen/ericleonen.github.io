@@ -338,16 +338,6 @@ export function createWorkPlugin(): EditorPlugin {
     ctx.changed();
   }
 
-  /** On the wide layout, a click on the half-hidden section only scrolls it into view (work.astro). */
-  function inHiddenSection(target: Element) {
-    const section = target.closest<HTMLElement>('.work-section');
-    const scroller = root;
-    if (!section || scroller.scrollWidth <= scroller.clientWidth) return false;
-    const box = section.getBoundingClientRect();
-    const view = scroller.getBoundingClientRect();
-    return box.left < view.left - 1 || box.right > view.right + 1;
-  }
-
   const BUTTONS = '[data-add], [data-work-delete], [data-img-add], [data-img-toggle]';
 
   // Buttons act on pointerdown and cancel it, so focus stays put: otherwise the
@@ -355,7 +345,7 @@ export function createWorkPlugin(): EditorPlugin {
   function onPointerDown(e: PointerEvent) {
     const target = e.target as Element;
     const btn = target.closest<HTMLElement>(BUTTONS);
-    if (!btn || e.button !== 0 || inHiddenSection(target) || !ctx.canEdit()) return;
+    if (!btn || e.button !== 0 || !ctx.canEdit()) return;
     e.preventDefault();
     if (btn.dataset.add) {
       const [type, index] = btn.dataset.add.split(':');
@@ -372,7 +362,6 @@ export function createWorkPlugin(): EditorPlugin {
 
   function onClick(e: MouseEvent) {
     const target = e.target as Element;
-    if (inHiddenSection(target)) return;
     if (target.closest(BUTTONS)) {
       e.preventDefault(); // handled on pointerdown
       return;

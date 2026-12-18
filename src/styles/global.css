@@ -85,40 +85,8 @@ html.admin-mode.admin-locked [data-edit] {
 .work-list > .work-card ~ .work-card { border-top: 1px solid #e5e7eb; }
 .work-list:has(.work-card) .work-empty { display: none; }
 .work-section { margin-bottom: 2.5rem; }
+.work-section:last-child { margin-bottom: 0; }
 .work-section-heading { margin-bottom: 1rem; }
-
-/* Wide screens: sections side by side, ~60% of the column each, so the second
-   one peeks in from the right. Scroll sideways (snapping) between them; each
-   scrolls vertically on its own. */
-@media (min-width: 1024px) {
-  .work-sections {
-    display: flex;
-    gap: 3rem;
-    height: max(24rem, calc(100dvh - 14rem));
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scroll-snap-type: x mandatory;
-    scrollbar-width: thin;
-  }
-  .work-section {
-    flex: 0 0 60%;
-    margin-bottom: 0;
-    overflow-y: auto;
-    overscroll-behavior-y: contain;
-    padding-right: 1rem;
-    scrollbar-width: thin;
-  }
-  .work-section:first-child { scroll-snap-align: start; }
-  .work-section:last-child { scroll-snap-align: end; }
-  .work-section-heading {
-    position: sticky;
-    top: 0;
-    z-index: 10;
-    padding-bottom: 0.75rem;
-    margin-bottom: 0.25rem;
-    background: var(--color-paper);
-  }
-}
 
 /* Admin editor on the work page (src/admin/work.ts) */
 html.admin-mode .work-card {

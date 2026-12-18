@@ -35,13 +35,11 @@ const sections = [
 }));
 ---
 
-<Layout title="Work — Eric Leonen" xwide>
+<Layout title="Work — Eric Leonen">
   <h1 class="text-2xl font-bold mb-8"><Highlight>Work</Highlight></h1>
 
-  <!-- On wide screens the sections sit side by side in a horizontal, snapping
-       scroller, each scrolling vertically on its own (see .work-sections in
-       global.css). data-work-* attributes are read by the admin editor. -->
-  <div class="work-sections" data-work-editor>
+  <!-- data-work-* attributes are read by the admin editor (src/admin/work.ts). -->
+  <div data-work-editor>
     {sections.map(section => (
       <section class="work-section" data-work-section={section.type}>
         <h2 class="work-section-heading text-lg font-semibold"><Highlight>{section.heading}</Highlight></h2>
@@ -65,26 +63,4 @@ const sections = [
       </section>
     ))}
   </div>
-
-  <script>
-    // Clicking the half-hidden section slides it into view (it's otherwise easy
-    // to miss that you can scroll sideways with a mouse wheel).
-    document.addEventListener('astro:page-load', () => {
-      const scroller = document.querySelector<HTMLElement>('.work-sections');
-      if (!scroller) return;
-      scroller.addEventListener('click', (e) => {
-        if (scroller.scrollWidth <= scroller.clientWidth) return; // stacked layout
-        const section = (e.target as Element).closest<HTMLElement>('.work-section');
-        if (!section) return;
-        const box = section.getBoundingClientRect();
-        const view = scroller.getBoundingClientRect();
-        const hidden = box.left < view.left - 1 || box.right > view.right + 1;
-        if (hidden) {
-          e.preventDefault();
-          e.stopPropagation();
-          section.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
-        }
-      }, true);
-    });
-  </script>
 </Layout>

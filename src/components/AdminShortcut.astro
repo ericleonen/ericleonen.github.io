@@ -1,0 +1,25 @@
+---
+// Ctrl+Shift+Alt+E opens the admin editor on pages with editable text
+// (elements marked data-edit). The editor itself is loaded only on demand.
+---
+<script>
+  import { RESUME_KEY } from '../admin/session';
+
+  const editable = () => document.querySelector('[data-edit]') !== null;
+  const loadEditor = () => import('../admin/editor');
+
+  document.addEventListener('keydown', (e) => {
+    // e.code, not e.key: on macOS, Option turns "e" into "´".
+    if (e.ctrlKey && e.shiftKey && e.altKey && e.code === 'KeyE' && editable()) {
+      e.preventDefault();
+      loadEditor().then((m) => m.launch());
+    }
+  });
+
+  // The editor reloads the page to pick up a fresh deploy; reopen it afterwards.
+  document.addEventListener('astro:page-load', () => {
+    if (sessionStorage.getItem(RESUME_KEY) !== null && editable()) {
+      loadEditor().then((m) => m.resume());
+    }
+  });
+</script>

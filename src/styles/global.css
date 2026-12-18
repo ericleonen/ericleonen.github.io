@@ -36,3 +36,26 @@
 .prose a:hover {
   background-color: var(--color-blue-200);
 }
+
+/* ── Admin editor (src/admin/editor.ts) ─────────────────────────────────── */
+html.admin-mode body { padding-top: 2.5rem; }
+
+html.admin-mode [data-edit] {
+  outline: 1.5px dashed #fb923c;
+  outline-offset: 3px;
+  border-radius: 2px;
+  cursor: text;
+  transition: background-color 100ms;
+}
+html.admin-mode [data-edit]:hover { background-color: #ffedd5; }
+html.admin-mode [data-edit].admin-dirty { outline: 2px solid #f97316; }
+html.admin-mode [data-edit].admin-editing {
+  outline: 2px solid #3b82f6;
+  background-color: #fff;
+  white-space: pre-wrap;
+}
+html.admin-mode.admin-locked [data-edit] {
+  cursor: not-allowed;
+  outline-color: #d1d5db;
+  background-color: transparent;
+}

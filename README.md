@@ -37,3 +37,34 @@ Everything on the home page comes from `src/content/home.md`'s frontmatter: the
 name, links, emails, the "works in progress" list, and the "outside of academics"
 sentence (`outsideOfAcademics` — each entry is one comma-separated clause with an
 emoji and a link; the sentence re-punctuates itself when you add or reorder them).
+
+### In the browser (admin editor)
+
+Press **Ctrl+Shift+Alt+E** on the home page, enter the admin password, and the
+page switches to an orange "admin editor mode". Click any outlined text to edit
+its raw markdown in place (Enter or click away to finish, Esc to cancel), then
+**save** (or Ctrl/⌘+S). The edit is committed to `src/content/home.md` on
+`master`, which redeploys the site.
+
+To keep the page, the repo and the live site in step, the editor only unlocks
+when the page you're looking at was built from the newest commit. After a save
+it locks until that commit is live (it polls `/build.json`), then reloads onto
+the fresh build. One pending edit at a time, always against what's live.
+
+One-time setup (and again whenever the token expires):
+
+1. Create a fine-grained token at <https://github.com/settings/personal-access-tokens/new>
+   with access to **only this repo**, **Contents: Read and write**, optionally
+   **Actions: Read-only** (so the editor can tell you a deploy failed), and an
+   expiration date.
+2. Run `npm run admin:setup`, paste the token and choose a password of 16+
+   characters (a few random words). It writes `src/admin/credentials.json`.
+3. Commit that file and push to `master`.
+
+The token in `credentials.json` is encrypted with your password, but the file is
+public, so anyone can try guessing the password offline. A long passphrase
+matters, and if the token ever leaks it can only edit this repo; revoke it on
+GitHub and re-run setup.
+
+Elements become editable by adding `data-edit="<key.path in home.md>"` in
+`src/pages/index.astro` (`body` is the markdown body); see `src/admin/editor.ts`.

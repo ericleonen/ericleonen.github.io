@@ -1,5 +1,6 @@
 ---
 import NavBar from '../components/NavBar.astro';
+import AdminShortcut from '../components/AdminShortcut.astro';
 import { ClientRouter } from 'astro:transitions';
 import '../styles/global.css';
 
@@ -53,5 +54,6 @@ const lastUpdated = new Date().toLocaleDateString('en-US', {
     <footer class:list={[column, 'mx-auto px-6 py-6 border-t border-gray-200 text-xs text-gray-400']}>
       Last updated {lastUpdated}
     </footer>
+    <AdminShortcut />
   </body>
 </html>

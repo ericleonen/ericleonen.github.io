@@ -55,7 +55,7 @@ function separatorBefore(i: number, total: number): string {
       class="w-32 h-32 sm:w-20 sm:h-20 shrink-0 rounded-full object-cover bg-gray-200 border-orange-200 border-4 hover:animate-wiggle"
     />
     <div>
-      <h1 class="text-2xl font-bold mb-3"><Highlight>{frontmatter.name}</Highlight></h1>
+      <h1 class="text-2xl font-bold mb-3"><Highlight><span data-edit="name">{frontmatter.name}</span></Highlight></h1>
 
       <!-- GitHub + LinkedIn -->
       <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm mb-1.5">
@@ -95,11 +95,13 @@ function separatorBefore(i: number, total: number): string {
   <section class="mb-10">
     <h2 class="text-lg font-semibold mb-3"><Highlight>about me</Highlight></h2>
     <div class="text-gray-800 leading-relaxed prose prose-gray max-w-none">
-      <Content />
+      <!-- data-edit marks text the admin editor (src/admin/editor.ts) can change:
+           its value is the key path into home.md ("body" is the markdown body). -->
+      <div data-edit="body" data-edit-kind="markdown"><Content /></div>
       <!-- Whitespace between expressions is rendered verbatim, so each clause stays
            on one line and separatorBefore() supplies all of the punctuation/spacing. -->
-      <p>{intro}{interests.map((interest, i) => (
-        <Fragment>{separatorBefore(i, interests.length)}{interest.icon === 'origami' ? <OrigamiIcon /> : <Emoji>{interest.emoji}</Emoji>}{' '}<Link href={interest.url} external={interest.url.startsWith('http')}>{interest.text}</Link></Fragment>
+      <p><span data-edit="outsideOfAcademics.intro">{intro}</span>{interests.map((interest, i) => (
+        <Fragment>{separatorBefore(i, interests.length)}{interest.icon === 'origami' ? <OrigamiIcon /> : <Emoji>{interest.emoji}</Emoji>}{' '}<Link href={interest.url} external={interest.url.startsWith('http')}><span data-edit={`outsideOfAcademics.interests.${i}.text`}>{interest.text}</span></Link></Fragment>
       ))}.</p>
     </div>
   </section>
@@ -108,15 +110,15 @@ function separatorBefore(i: number, total: number): string {
   <section>
     <h2 class="text-lg font-semibold mb-3"><Highlight>works in progress</Highlight></h2>
     <div class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-2">
-      {frontmatter.workingOn.map((item: { text: string; date?: string }) => (
+      {frontmatter.workingOn.map((item: { text: string; date?: string }, i: number) => (
         <Fragment>
           <span class="text-gray-400 select-none">{">"}</span>
           <span class="text-gray-800">
-            {parseLinks(item.text).map(seg =>
+            <span data-edit={`workingOn.${i}.text`} data-edit-kind="links">{parseLinks(item.text).map(seg =>
               seg.url
                 ? <Link href={seg.url}>{seg.text}</Link>
                 : seg.text
-            )}
+            )}</span>
             {item.date && (
               <span
                 data-countdown={item.date}

@@ -1,5 +1,10 @@
-// Admin editor: lets the site owner edit the home page in place and commit the
+// Admin editor: lets the site owner edit page text in place and commit the
 // result straight to GitHub, which redeploys the site.
+//
+// A page opts in by marking elements with data-edit="<frontmatter key path>"
+// (or "body" for the markdown body), inside an ancestor with
+// data-edit-file="<repo path of the .md file>". data-edit-kind="markdown" makes
+// a field multi-line markdown; the default is a single line of plain text.
 //
 // Loaded on demand (see AdminShortcut.astro), so visitors never download it.
 //
@@ -13,21 +18,21 @@ import { parseDocument } from 'yaml';
 import { marked } from 'marked';
 import credentials from './credentials.json';
 import { decryptSecret } from './crypto.js';
-import { HOME_PATH, REPO } from './config';
-import { GitHubError, deployFailed, headSha, readFile, writeFile } from './github';
+import { REPO } from './config';
+import { GitHubError, commitFiles, deployFailed, headSha, readFile } from './github';
 import { RESUME_KEY, TOKEN_KEY } from './session';
 
 const POLL_MS = 8000;
 const MAX_RELOADS = 3;
 const DEV = import.meta.env.DEV;
 const ACTIONS_URL = `https://github.com/${REPO.owner}/${REPO.name}/actions`;
-const LINK_CLASSES = 'transition-colors duration-100 px-1 -mx-1 rounded-sm font-medium text-blue-500 hover:bg-blue-200';
 
-type Kind = 'text' | 'links' | 'markdown';
+type Kind = 'text' | 'markdown';
 type Phase = 'checking' | 'waiting' | 'editing' | 'saving' | 'error';
 
 interface Field {
   el: HTMLElement;
+  file: string; // repo path of the .md file it lives in
   key: string;
   path: Array<string | number>;
   kind: Kind;
@@ -37,7 +42,6 @@ interface Field {
 }
 
 interface Source {
-  sha: string;
   frontmatter: string; // YAML between the --- fences, with trailing newline
   body: string;        // everything after the closing fence
 }
@@ -45,7 +49,8 @@ interface Source {
 let token: string | null = null;
 let phase: Phase | null = null; // null: editor not mounted
 let fields: Field[] = [];
-let source: Source | null = null;
+let sources = new Map<string, Source>();
+let base: string | null = null; // commit the loaded sources (and this page) come from
 let banner: HTMLElement | null = null;
 let modal: HTMLElement | null = null;
 
@@ -134,8 +139,13 @@ async function start(secret: string, reloads = 0) {
   token = secret;
   mount();
   try {
-    if (!DEV) await waitUntilCurrent(undefined, reloads);
-    await loadSource();
+    if (DEV) {
+      base = await headSha(token);
+    } else {
+      await waitUntilCurrent(undefined, reloads);
+      base = __BUILD_SHA__;
+    }
+    await loadSources();
     setPhase('editing');
   } catch (err) {
     fail(err);
@@ -146,7 +156,7 @@ function mount() {
   document.documentElement.classList.add('admin-mode');
   banner = document.createElement('div');
   banner.id = 'admin-banner';
-  banner.className = 'fixed inset-x-0 top-0 z-50 flex items-center gap-3 px-4 py-2 text-sm text-white shadow-md transition-colors';
+  banner.className = 'fixed inset-x-0 top-0 z-50 flex h-10 items-center gap-3 px-4 text-sm text-white shadow-md transition-colors';
   banner.innerHTML = `
     <span class="shrink-0 font-semibold tracking-wide">✎ ADMIN EDITOR MODE</span>
     <span data-status class="min-w-0 truncate opacity-90"></span>
@@ -180,7 +190,8 @@ function teardown() {
     render(f);
   }
   fields = [];
-  source = null;
+  sources = new Map();
+  base = null;
   phase = null;
   token = null;
   banner?.remove();
@@ -249,40 +260,50 @@ async function waitUntilCurrent(saved?: string, reloads = 0): Promise<void> {
   }
 }
 
-// ─── Reading and writing home.md ────────────────────────────────────────────
+// ─── Reading and writing the .md files ──────────────────────────────────────
 
 const FRONTMATTER = /^---\r?\n([\s\S]*?\r?\n)---(?:\r?\n|$)/;
-const bodyValue = (body: string) => body.trim();
+const tidyMarkdown = (text: string) => text.trim();
 
-async function loadSource() {
-  const file = await readFile(token!, HOME_PATH);
-  const match = file.text.match(FRONTMATTER);
-  if (!match) throw new Error(`${HOME_PATH} has no frontmatter.`);
-  source = { sha: file.sha, frontmatter: match[1], body: file.text.slice(match[0].length) };
-  const doc = parseDocument(source.frontmatter);
+/** Reads every file the page's fields come from, as of `base`, and binds the fields. */
+async function loadSources() {
+  const els = [...document.querySelectorAll<HTMLElement>('[data-edit]')];
+  const fileOf = (el: HTMLElement) => el.closest<HTMLElement>('[data-edit-file]')?.dataset.editFile;
+  const files = [...new Set(els.map(fileOf).filter((f): f is string => !!f))];
+
+  sources = new Map(await Promise.all(files.map(async (file) => {
+    const text = await readFile(token!, file, base!);
+    const match = text.match(FRONTMATTER);
+    if (!match) throw new Error(`${file} has no frontmatter.`);
+    return [file, { frontmatter: match[1], body: text.slice(match[0].length) }] as const;
+  })));
+  const docs = new Map([...sources].map(([file, src]) => [file, parseDocument(src.frontmatter)]));
 
   fields = [];
-  for (const el of document.querySelectorAll<HTMLElement>('[data-edit]')) {
+  for (const el of els) {
+    const file = fileOf(el);
     const key = el.dataset.edit!;
     const kind = (el.dataset.editKind ?? 'text') as Kind;
     const path = key.split('.').map((p) => (/^\d+$/.test(p) ? Number(p) : p));
-    const value = key === 'body' ? bodyValue(source.body) : doc.getIn(path);
-    if (typeof value !== 'string') {
-      console.warn(`[admin] ${key} is not a string in ${HOME_PATH}; leaving it read-only.`);
+    let value = !file ? undefined : key === 'body' ? sources.get(file)!.body : docs.get(file)!.getIn(path);
+    if (!file || typeof value !== 'string') {
+      console.warn(`[admin] ${key} (${file ?? 'no data-edit-file'}) is not editable text; leaving it read-only.`);
       continue;
     }
-    fields.push({ el, key, path, kind, original: value, value, before: null });
+    if (kind === 'markdown') value = tidyMarkdown(value);
+    fields.push({ el, file, key, path, kind, original: value, value, before: null });
   }
 }
 
-function buildFile(changed: Field[]): string {
-  const src = source!;
+/** The new text of `file` with `changed` (its fields) applied. */
+function buildFile(file: string, changed: Field[]): string {
+  const src = sources.get(file)!;
   let frontmatter = src.frontmatter;
   const yamlChanges = changed.filter((f) => f.key !== 'body');
   if (yamlChanges.length) {
     // parseDocument + setIn keeps comments, quoting and layout intact.
     const doc = parseDocument(src.frontmatter);
-    for (const f of yamlChanges) doc.setIn(f.path, f.value);
+    for (const f of yamlChanges) doc.setIn(f.path, f.kind === 'markdown' ? f.value + '\n' : f.value);
     frontmatter = doc.toString({ lineWidth: 0 });
   }
   const bodyField = changed.find((f) => f.key === 'body');
@@ -298,14 +319,19 @@ async function save() {
   const changed = fields.filter((f) => f.value !== f.original);
   if (!changed.length) return;
 
+  const byFile = new Map<string, Field[]>();
+  for (const f of changed) byFile.set(f.file, [...(byFile.get(f.file) ?? []), f]);
+  const files = [...byFile].map(([path, fs]) => ({ path, text: buildFile(path, fs) }));
+  const summary = [...byFile].map(([path, fs]) =>
+    `${path.replace(/^src\/content\//, '')} (${fs.map((f) => f.key).join(', ')})`).join('; ');
+
   setPhase('saving', 'committing…');
   let commit: string;
   try {
-    const message = `Edit home page: ${changed.map((f) => f.key).join(', ')}\n\nCommitted from the site's admin editor.`;
-    commit = await writeFile(token!, HOME_PATH, buildFile(changed), source!.sha, message);
+    commit = await commitFiles(token!, base!, files, `Edit ${summary}\n\nCommitted from the site's admin editor.`);
   } catch (err) {
     if (err instanceof GitHubError && (err.status === 409 || err.status === 422)) {
-      setPhase('editing', `${HOME_PATH} changed on GitHub since you opened the editor. Copy your edits somewhere, then exit and reload.`);
+      setPhase('editing', 'The repo changed on GitHub since you opened the editor. Copy your edits somewhere, then exit and reload.');
     } else if (err instanceof GitHubError && err.status === 401) {
       fail(err);
     } else {
@@ -318,7 +344,8 @@ async function save() {
   updateDirty();
 
   if (DEV) {
-    await loadSource();
+    base = commit;
+    await loadSources();
     setPhase('editing', `committed ${short(commit)} (dev server: not waiting for the deploy)`);
     return;
   }
@@ -346,24 +373,9 @@ function discard() {
 const escapeHtml = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
-/** Same [text](url) handling as parseLinks() in pages/index.astro. */
-function renderLinks(text: string): string {
-  const re = /\[([^\]]+)\]\(([^)]+)\)/g;
-  let html = '';
-  let last = 0;
-  let m;
-  while ((m = re.exec(text))) {
-    html += escapeHtml(text.slice(last, m.index));
-    html += `<a href="${escapeHtml(m[2])}" class="${LINK_CLASSES}">${escapeHtml(m[1])}</a>`;
-    last = m.index + m[0].length;
-  }
-  return html + escapeHtml(text.slice(last));
-}
-
 /** Shows a field's value formatted the way the built site would show it. */
 function render(f: Field) {
   if (f.kind === 'markdown') f.el.innerHTML = marked.parse(f.value, { async: false });
-  else if (f.kind === 'links') f.el.innerHTML = renderLinks(f.value);
   else f.el.textContent = f.value;
 }
 
@@ -388,7 +400,7 @@ function finishEditing(f: Field, cancel = false) {
     f.value = f.before;
   } else {
     const typed = f.el.innerText.replace(/\u00a0/g, ' ');
-    f.value = f.kind === 'markdown' ? bodyValue(typed) : typed.replace(/\s+/g, ' ').trim();
+    f.value = f.kind === 'markdown' ? tidyMarkdown(typed) : typed.replace(/\s+/g, ' ').trim();
   }
   stopEditing(f);
   render(f);

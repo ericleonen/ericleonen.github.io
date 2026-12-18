@@ -39,6 +39,7 @@
 
 /* ── Admin editor (src/admin/editor.ts) ─────────────────────────────────── */
 html.admin-mode body { padding-top: 2.5rem; }
+html.admin-mode #navbar { top: 2.5rem; } /* stick below the admin banner */
 
 html.admin-mode [data-edit] {
   outline: 1.5px dashed #fb923c;
@@ -59,3 +60,20 @@ html.admin-mode.admin-locked [data-edit] {
   outline-color: #d1d5db;
   background-color: transparent;
 }
+
+/* Home page "works in progress": a markdown list shown with ">" markers. */
+.wip-list ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+.wip-list li { position: relative; padding-left: calc(1ch + 0.75rem); }
+.wip-list li::before { content: ">"; position: absolute; left: 0; color: var(--color-gray-400, #99a1af); user-select: none; }
+.wip-list ul ul { margin-top: 0.5rem; }
+.wip-list p { margin: 0; }
+.wip-list p + p, .wip-list p + ul, .wip-list ul + p { margin-top: 0.5rem; }
+.wip-list a {
+  color: var(--color-blue-500);
+  font-weight: 500;
+  padding-inline: 4px;
+  margin-inline: -4px;
+  border-radius: 2px;
+  transition: background-color 100ms;
+}
+.wip-list a:hover { background-color: var(--color-blue-200); }

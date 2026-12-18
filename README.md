@@ -34,17 +34,20 @@ starting with `_` is ignored by the site. Models are shown newest `date` first.
 ## Editing the home page
 
 Everything on the home page comes from `src/content/home.md`'s frontmatter: the
-name, links, emails, the "works in progress" list, and the "outside of academics"
+name, links, emails, the "works in progress" list (`workingOn`: one markdown
+block, a `- ` bullet per item), and the "outside of academics"
 sentence (`outsideOfAcademics` — each entry is one comma-separated clause with an
 emoji and a link; the sentence re-punctuates itself when you add or reorder them).
 
 ### In the browser (admin editor)
 
-Press **Ctrl+Shift+Alt+E** on the home page, enter the admin password, and the
+Press **Ctrl+Shift+Alt+E** on the home page or the work page, enter the admin password, and the
 page switches to an orange "admin editor mode". Click any outlined text to edit
 its raw markdown in place (Enter or click away to finish, Esc to cancel), then
-**save** (or Ctrl/⌘+S). The edit is committed to `src/content/home.md` on
-`master`, which redeploys the site.
+**save** (or Ctrl/⌘+S). All your edits go into one commit on `master` (to
+`src/content/home.md`, or each entry's file in `src/content/work/`), which
+redeploys the site. On the work page, each entry's title and description are
+editable; dates, links and new entries are still done in the files.
 
 To keep the page, the repo and the live site in step, the editor only unlocks
 when the page you're looking at was built from the newest commit. After a save
@@ -66,5 +69,7 @@ public, so anyone can try guessing the password offline. A long passphrase
 matters, and if the token ever leaks it can only edit this repo; revoke it on
 GitHub and re-run setup.
 
-Elements become editable by adding `data-edit="<key.path in home.md>"` in
-`src/pages/index.astro` (`body` is the markdown body); see `src/admin/editor.ts`.
+Elements become editable with `data-edit="<frontmatter key.path>"` (`body` for
+the markdown body) inside an element with `data-edit-file="<path of the .md>"`;
+see `src/pages/index.astro`, `src/components/WorkCard.astro` and
+`src/admin/editor.ts`.

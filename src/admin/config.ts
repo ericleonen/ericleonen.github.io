@@ -5,5 +5,3 @@ export const REPO = {
   name: 'ericleonen.github.io',
   branch: 'master',
 };
-
-export const HOME_PATH = 'src/content/home.md';

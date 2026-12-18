@@ -30,10 +30,11 @@ outsideOfAcademics:
     - text: "tank in Marvel Rivals"
       emoji: "⚡"
       url: "https://rivalsmeta.com/player/1371311011"
-workingOn:
-  - text: "Learning (more) causal inference by reading Scott Cunningham's online book [Causal Inference: The Remix](https://mixtape.scunning.com/)"
-  - text: "Folding origami: currently [Tadashi Mori's Angel](https://www.youtube.com/watch?v=63Y9ww8FhX4) for Christmas"
-  - text: "Taking [Real Analysis II](https://sites.math.washington.edu/~m425/), [Advanced Microeconomics](https://econ.washington.edu/courses/2027/winter/econ/400/a), and [Psychology](https://www.washington.edu/students/crscat/psych.html#psych101) at the University of Washington"
+# "works in progress": regular markdown, one "- " bullet per item.
+workingOn: |
+  - Learning (more) causal inference by reading Scott Cunningham's online book [Causal Inference: The Remix](https://mixtape.scunning.com/)
+  - Folding origami: currently [Tadashi Mori's Angel](https://www.youtube.com/watch?v=63Y9ww8FhX4) for Christmas
+  - Taking [Real Analysis II](https://sites.math.washington.edu/~m425/), [Advanced Microeconomics](https://econ.washington.edu/courses/2027/winter/econ/400/a), and [Psychology](https://www.washington.edu/students/crscat/psych.html#psych101) at the University of Washington
 ---
 
 I'm a Data Science and Statistics senior at the University of Washington and an incoming Research Associate on the Federal Reserve Bank of Boston's Macro Monetary Group. I'm curious about

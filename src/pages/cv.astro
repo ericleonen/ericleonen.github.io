@@ -2,7 +2,6 @@
 import Layout from '../layouts/Layout.astro';
 import Highlight from '../components/Highlight.astro';
 import Link from '../components/Link.astro';
-import { Icon } from 'astro-icon/components';
 import cv from '../content/cv.json';
 
 function dash(str: string) {
@@ -11,15 +10,7 @@ function dash(str: string) {
 ---
 
 <Layout title="CV — Eric Leonen">
-  <div class="flex justify-between items-start mb-1">
-    <h1 class="text-2xl font-bold"><Highlight>CV</Highlight></h1>
-    <div class="shrink-0 ml-6 text-sm">
-      <Link href="/ericleonen-cv.pdf" class="flex items-center gap-1.5" external={true}>
-        <Icon name="lucide:file-text" class="w-4 h-4 shrink-0" />
-        view cv
-      </Link>
-    </div>
-  </div>
+  <h1 class="text-2xl font-bold mb-1"><Highlight>CV</Highlight></h1>
   <p class="text-sm text-gray-500 mb-8">
     {cv.contact.location} · {cv.contact.phone} ·
     {cv.contact.email.replace('@', ' [at] ')} ·

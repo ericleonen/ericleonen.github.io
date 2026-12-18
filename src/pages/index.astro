@@ -7,25 +7,15 @@ import OrigamiIcon from '../components/OrigamiIcon.astro';
 import { Icon } from 'astro-icon/components';
 import { Image } from 'astro:assets';
 import profileImg from '../assets/profile.jpg';
+import { marked } from 'marked';
 
 const homeRaw = await import('../content/home.md');
 const { frontmatter } = homeRaw;
 const Content = homeRaw.default;
 
-// Parse [text](url) markdown links within a string into segments
-function parseLinks(text: string): Array<{ text: string; url?: string }> {
-  const parts: Array<{ text: string; url?: string }> = [];
-  const re = /\[([^\]]+)\]\(([^)]+)\)/g;
-  let last = 0, match;
-  while ((match = re.exec(text)) !== null) {
-    if (match.index > last) parts.push({ text: text.slice(last, match.index) });
-    parts.push({ text: match[1], url: match[2] });
-    last = match.index + match[0].length;
-  }
-  if (last < text.length) parts.push({ text: text.slice(last) });
-
-  return parts;
-}
+// "works in progress" is one markdown list in home.md. The admin editor
+// (src/admin/editor.ts) previews edits with the same renderer.
+const workingOnHtml = marked.parse(frontmatter.workingOn as string, { async: false });
 
 // The "outside of academics" sentence, assembled from home.md's list. Commas
 // between clauses, an Oxford "and" before the last one, period at the end.
@@ -43,115 +33,76 @@ function separatorBefore(i: number, total: number): string {
 ---
 
 <Layout title={frontmatter.name}>
+  <!-- data-edit-file: the file the admin editor saves this page's edits to. -->
+  <div data-edit-file="src/content/home.md">
 
-  <!-- Profile -->
-  <section class="flex flex-col sm:flex-row sm:items-center gap-5 mb-12">
-    <Image
-      src={profileImg}
-      alt={frontmatter.name}
-      width={128}
-      height={128}
-      priority
-      class="w-32 h-32 sm:w-20 sm:h-20 shrink-0 rounded-full object-cover bg-gray-200 border-orange-200 border-4 hover:animate-wiggle"
-    />
-    <div>
-      <h1 class="text-2xl font-bold mb-3"><Highlight><span data-edit="name">{frontmatter.name}</span></Highlight></h1>
+    <!-- Profile -->
+    <section class="flex flex-col sm:flex-row sm:items-center gap-5 mb-12">
+      <Image
+        src={profileImg}
+        alt={frontmatter.name}
+        width={128}
+        height={128}
+        priority
+        class="w-32 h-32 sm:w-20 sm:h-20 shrink-0 rounded-full object-cover bg-gray-200 border-orange-200 border-4 hover:animate-wiggle"
+      />
+      <div>
+        <h1 class="text-2xl font-bold mb-3"><Highlight><span data-edit="name">{frontmatter.name}</span></Highlight></h1>
 
-      <!-- GitHub + LinkedIn -->
-      <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm mb-1.5">
-        <Link href={frontmatter.github} external>
-          <span class="inline-flex items-center gap-1.5">
-            <Icon name="simple-icons:github" class="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            GitHub
-          </span>
-        </Link>
-        <Link href={frontmatter.linkedin} external>
-          <span class="inline-flex items-center gap-1.5">
-            <Icon name="simple-icons:linkedin" class="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            LinkedIn
-          </span>
-        </Link>
-      </div>
-
-      <!-- Emails -->
-      <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-gray-500">
-        {frontmatter.emails.map((email: string) => {
-          const isUW = email.includes('uw.edu');
-          return (
+        <!-- GitHub + LinkedIn -->
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm mb-1.5">
+          <Link href={frontmatter.github} external>
             <span class="inline-flex items-center gap-1.5">
-              {isUW
-                ? <Icon name="lucide:landmark" class="w-3.5 h-3.5 shrink-0" aria-label="UW" />
-                : <Icon name="lucide:mail" class="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              }
-              {email}
+              <Icon name="simple-icons:github" class="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              GitHub
             </span>
-          );
-        })}
+          </Link>
+          <Link href={frontmatter.linkedin} external>
+            <span class="inline-flex items-center gap-1.5">
+              <Icon name="simple-icons:linkedin" class="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              LinkedIn
+            </span>
+          </Link>
+        </div>
+
+        <!-- Emails -->
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-gray-500">
+          {frontmatter.emails.map((email: string) => {
+            const isUW = email.includes('uw.edu');
+            return (
+              <span class="inline-flex items-center gap-1.5">
+                {isUW
+                  ? <Icon name="lucide:landmark" class="w-3.5 h-3.5 shrink-0" aria-label="UW" />
+                  : <Icon name="lucide:mail" class="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                }
+                {email}
+              </span>
+            );
+          })}
+        </div>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <!-- About -->
-  <section class="mb-10">
-    <h2 class="text-lg font-semibold mb-3"><Highlight>about me</Highlight></h2>
-    <div class="text-gray-800 leading-relaxed prose prose-gray max-w-none">
-      <!-- data-edit marks text the admin editor (src/admin/editor.ts) can change:
-           its value is the key path into home.md ("body" is the markdown body). -->
-      <div data-edit="body" data-edit-kind="markdown"><Content /></div>
-      <!-- Whitespace between expressions is rendered verbatim, so each clause stays
-           on one line and separatorBefore() supplies all of the punctuation/spacing. -->
-      <p><span data-edit="outsideOfAcademics.intro">{intro}</span>{interests.map((interest, i) => (
-        <Fragment>{separatorBefore(i, interests.length)}{interest.icon === 'origami' ? <OrigamiIcon /> : <Emoji>{interest.emoji}</Emoji>}{' '}<Link href={interest.url} external={interest.url.startsWith('http')}><span data-edit={`outsideOfAcademics.interests.${i}.text`}>{interest.text}</span></Link></Fragment>
-      ))}.</p>
-    </div>
-  </section>
+    <!-- About -->
+    <section class="mb-10">
+      <h2 class="text-lg font-semibold mb-3"><Highlight>about me</Highlight></h2>
+      <div class="text-gray-800 leading-relaxed prose prose-gray max-w-none">
+        <!-- data-edit marks text the admin editor (src/admin/editor.ts) can change:
+             its value is the key path into the frontmatter ("body" is the markdown body). -->
+        <div data-edit="body" data-edit-kind="markdown"><Content /></div>
+        <!-- Whitespace between expressions is rendered verbatim, so each clause stays
+             on one line and separatorBefore() supplies all of the punctuation/spacing. -->
+        <p><span data-edit="outsideOfAcademics.intro">{intro}</span>{interests.map((interest, i) => (
+          <Fragment>{separatorBefore(i, interests.length)}{interest.icon === 'origami' ? <OrigamiIcon /> : <Emoji>{interest.emoji}</Emoji>}{' '}<Link href={interest.url} external={interest.url.startsWith('http')}><span data-edit={`outsideOfAcademics.interests.${i}.text`}>{interest.text}</span></Link></Fragment>
+        ))}.</p>
+      </div>
+    </section>
 
-  <!-- Working On -->
-  <section>
-    <h2 class="text-lg font-semibold mb-3"><Highlight>works in progress</Highlight></h2>
-    <div class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-2">
-      {frontmatter.workingOn.map((item: { text: string; date?: string }, i: number) => (
-        <Fragment>
-          <span class="text-gray-400 select-none">{">"}</span>
-          <span class="text-gray-800">
-            <span data-edit={`workingOn.${i}.text`} data-edit-kind="links">{parseLinks(item.text).map(seg =>
-              seg.url
-                ? <Link href={seg.url}>{seg.text}</Link>
-                : seg.text
-            )}</span>
-            {item.date && (
-              <span
-                data-countdown={item.date}
-                class="font-medium"
-              ></span>
-            )}
-          </span>
-        </Fragment>
-      ))}
-    </div>
+    <!-- Working On -->
+    <section>
+      <h2 class="text-lg font-semibold mb-3"><Highlight>works in progress</Highlight></h2>
+      <div class="wip-list text-gray-800" data-edit="workingOn" data-edit-kind="markdown" set:html={workingOnHtml} />
+    </section>
 
-    <script>
-      // astro:page-load fires on first load and after every client-side navigation
-      document.addEventListener('astro:page-load', () => {
-        document.querySelectorAll<HTMLElement>('[data-countdown]').forEach(el => {
-          const date = el.dataset.countdown;
-          if (!date) return;
-          const [ey, em, ed] = date.split('-').map(Number);
-          const eventUTC = Date.UTC(ey, em - 1, ed);
-          const todaySeattle = new Intl.DateTimeFormat('en-CA', {
-            timeZone: 'America/Los_Angeles',
-            year: 'numeric', month: '2-digit', day: '2-digit',
-          }).format(new Date());
-          const [ty, tm, td] = todaySeattle.split('-').map(Number);
-          const todayUTC = Date.UTC(ty, tm - 1, td);
-          const diff = eventUTC - todayUTC;
-          if (diff < 0) return;
-          const days = Math.round(diff / 86400000);
-          el.textContent = days === 0 ? '(today!!!)' : days === 1 ? '(tomorrow!)' : `(${days} days left)`;
-          el.className += days > 14 ? ' text-green-600' : days > 7 ? ' text-orange-600' : ' text-red-600';
-        });
-      });
-    </script>
-  </section>
-
+  </div>
 </Layout>

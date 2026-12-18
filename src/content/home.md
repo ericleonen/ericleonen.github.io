@@ -30,10 +30,11 @@ outsideOfAcademics:
     - text: "tank in Marvel Rivals"
       emoji: "⚡"
       url: "https://rivalsmeta.com/player/1371311011"
-workingOn:
-  - text: "Learning (more) causal inference by enjoying Scott Cunningham's online book [Causal Inference: The Remix](https://mixtape.scunning.com/)"
-  - text: "Folding origami: currently Satoshi Kamiya's [Ancient Dragon](https://www.youtube.com/watch?v=5sC3FheN5_E&vl=en-US)"
-  - text: "Taking [Analysis I](https://sites.math.washington.edu/~m424/), [Topology](https://math.washington.edu/courses/2024/autumn/math/441/a), [Data Visualization](https://stat.uw.edu/academics/course-catalog/stat-451), and [Algorithm Ethics](https://stat.uw.edu/academics/course-catalog/stat-303) at the University of Washington"
+# "works in progress": regular markdown, one "- " bullet per item.
+workingOn: |
+  - Learning (more) causal inference by enjoying Scott Cunningham's online book [Causal Inference: The Remix](https://mixtape.scunning.com/)
+  - Folding origami: currently Satoshi Kamiya's [Ancient Dragon](https://www.youtube.com/watch?v=5sC3FheN5_E&vl=en-US)
+  - Taking [Analysis I](https://sites.math.washington.edu/~m424/), [Topology](https://math.washington.edu/courses/2024/autumn/math/441/a), [Data Visualization](https://stat.uw.edu/academics/course-catalog/stat-451), and [Algorithm Ethics](https://stat.uw.edu/academics/course-catalog/stat-303) at the University of Washington
 ---
 
 I'm a Data Science and Statistics senior at the University of Washington and an incoming Research Associate on the Federal Reserve Bank of Boston's Macro Monetary Group. I'm curious about

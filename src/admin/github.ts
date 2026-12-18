@@ -38,33 +38,35 @@ export async function headSha(token: string): Promise<string> {
 const decodeB64 = (b64: string) =>
   new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\s/g, '')), (c) => c.charCodeAt(0)));
 
-function encodeB64(text: string) {
-  const bytes = new TextEncoder().encode(text);
-  let bin = '';
-  for (let i = 0; i < bytes.length; i += 0x8000) {
-    bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  }
-  return btoa(bin);
-}
-
-/** A file's text plus its blob SHA (needed to update it without clobbering). */
-export async function readFile(token: string, path: string) {
-  const res = await gh(token, `/contents/${path}?ref=${REPO.branch}`);
-  const json = await res.json();
-  return { text: decodeB64(json.content) as string, sha: json.sha as string };
+/** A file's text as of commit `ref`. */
+export async function readFile(token: string, path: string, ref: string): Promise<string> {
+  const res = await gh(token, `/contents/${path}?ref=${ref}`);
+  return decodeB64((await res.json()).content);
 }
 
 /**
- * Commits a new version of a file. GitHub rejects it (409) if the file changed
- * since `sha` was read, so concurrent edits are never silently overwritten.
- * Resolves to the new commit's SHA.
+ * Commits new versions of `files` on top of commit `base` as a single commit,
+ * then moves the deploy branch to it. Moving the branch is refused (422, "not
+ * a fast forward") if anything else was committed after `base`, so edits never
+ * silently overwrite changes made elsewhere. Resolves to the new commit's SHA.
  */
-export async function writeFile(token: string, path: string, text: string, sha: string, message: string) {
-  const res = await gh(token, `/contents/${path}`, {
-    method: 'PUT',
-    body: JSON.stringify({ message, content: encodeB64(text), sha, branch: REPO.branch }),
+export async function commitFiles(
+  token: string, base: string, files: Array<{ path: string; text: string }>, message: string,
+): Promise<string> {
+  const post = async (path: string, body: unknown) =>
+    (await gh(token, path, { method: 'POST', body: JSON.stringify(body) })).json();
+
+  const baseCommit = await (await gh(token, `/git/commits/${base}`)).json();
+  const tree = await post('/git/trees', {
+    base_tree: baseCommit.tree.sha,
+    tree: files.map((f) => ({ path: f.path, mode: '100644', type: 'blob', content: f.text })),
   });
-  return (await res.json()).commit.sha as string;
+  const commit = await post('/git/commits', { message, tree: tree.sha, parents: [base] });
+  await gh(token, `/git/refs/heads/${REPO.branch}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ sha: commit.sha, force: false }),
+  });
+  return commit.sha;
 }
 
 /**

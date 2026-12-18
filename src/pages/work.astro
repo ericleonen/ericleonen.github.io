@@ -1,8 +1,8 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import WorkCard from '../components/WorkCard.astro';
 import Highlight from '../components/Highlight.astro';
-import { getCollection, render } from 'astro:content';
+import { getCollection } from 'astro:content';
+import { workCardHtml, type WorkImage } from '../lib/workCard';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -10,7 +10,8 @@ const allWork = await getCollection('work');
 
 const IMAGE_EXTS = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif']);
 
-function getWorkImages(id: string): { src: string; alt: string }[] {
+// Photos for an entry live in public/work/<id>/; the caption is the filename.
+function getWorkImages(id: string): WorkImage[] {
   const dir = path.join(process.cwd(), 'public', 'work', id);
   if (!fs.existsSync(dir)) return [];
   return fs.readdirSync(dir)
@@ -25,71 +26,65 @@ function getWorkImages(id: string): { src: string; alt: string }[] {
 const byDate = (a: typeof allWork[number], b: typeof allWork[number]) =>
   b.data.date.valueOf() - a.data.date.valueOf();
 
-const research = await Promise.all(
-  allWork.filter(w => w.data.type === 'research').sort(byDate).map(async item => ({
-    ...item,
-    images: getWorkImages(item.id),
-    Content: (await render(item)).Content,
-  }))
-);
-
-const projects = await Promise.all(
-  allWork.filter(w => w.data.type === 'project').sort(byDate).map(async item => ({
-    ...item,
-    images: getWorkImages(item.id),
-    Content: (await render(item)).Content,
-  }))
-);
+const sections = [
+  { type: 'research', heading: 'research' },
+  { type: 'project', heading: 'projects' },
+].map(s => ({
+  ...s,
+  items: allWork.filter(w => w.data.type === s.type).sort(byDate),
+}));
 ---
 
-<Layout title="Work — Eric Leonen">
+<Layout title="Work — Eric Leonen" xwide>
   <h1 class="text-2xl font-bold mb-8"><Highlight>Work</Highlight></h1>
 
-  <section class="mb-10">
-    <h2 class="text-lg font-semibold mb-4"><Highlight>research</Highlight></h2>
-    {research.length > 0
-      ? (
-        <div class="divide-y divide-gray-200">
-          {research.map(item => (
-            <div class="py-8 first:pt-0 last:pb-0">
-              <WorkCard
-                title={item.data.title}
-                date={item.data.date}
-                id={item.id}
-                file={item.filePath}
-                images={item.images}
-                links={item.data.links}
-                Content={item.Content}
-              />
-            </div>
+  <!-- On wide screens the sections sit side by side in a horizontal, snapping
+       scroller, each scrolling vertically on its own (see .work-sections in
+       global.css). data-work-* attributes are read by the admin editor. -->
+  <div class="work-sections" data-work-editor>
+    {sections.map(section => (
+      <section class="work-section" data-work-section={section.type}>
+        <h2 class="work-section-heading text-lg font-semibold"><Highlight>{section.heading}</Highlight></h2>
+        <div class="work-list" data-work-list={section.type}>
+          {section.items.map(item => (
+            <article
+              class="work-card"
+              data-work-id={item.id}
+              data-work-file={item.filePath}
+              set:html={workCardHtml({
+                title: item.data.title,
+                date: item.data.date,
+                links: item.data.links,
+                images: getWorkImages(item.id),
+                body: item.body ?? '',
+              })}
+            />
           ))}
+          <p class="work-empty text-sm text-gray-400">Nothing here yet.</p>
         </div>
-      )
-      : <p class="text-sm text-gray-400">Nothing here yet.</p>
-    }
-  </section>
+      </section>
+    ))}
+  </div>
 
-  <section>
-    <h2 class="text-lg font-semibold mb-4"><Highlight>projects</Highlight></h2>
-    {projects.length > 0
-      ? (
-        <div class="divide-y divide-gray-200">
-          {projects.map(item => (
-            <div class="py-8 first:pt-0 last:pb-0">
-              <WorkCard
-                title={item.data.title}
-                date={item.data.date}
-                id={item.id}
-                file={item.filePath}
-                images={item.images}
-                links={item.data.links}
-                Content={item.Content}
-              />
-            </div>
-          ))}
-        </div>
-      )
-      : <p class="text-sm text-gray-400">Nothing here yet.</p>
-    }
-  </section>
+  <script>
+    // Clicking the half-hidden section slides it into view (it's otherwise easy
+    // to miss that you can scroll sideways with a mouse wheel).
+    document.addEventListener('astro:page-load', () => {
+      const scroller = document.querySelector<HTMLElement>('.work-sections');
+      if (!scroller) return;
+      scroller.addEventListener('click', (e) => {
+        if (scroller.scrollWidth <= scroller.clientWidth) return; // stacked layout
+        const section = (e.target as Element).closest<HTMLElement>('.work-section');
+        if (!section) return;
+        const box = section.getBoundingClientRect();
+        const view = scroller.getBoundingClientRect();
+        const hidden = box.left < view.left - 1 || box.right > view.right + 1;
+        if (hidden) {
+          e.preventDefault();
+          e.stopPropagation();
+          section.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+        }
+      }, true);
+    });
+  </script>
 </Layout>

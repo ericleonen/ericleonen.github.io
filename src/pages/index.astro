@@ -7,7 +7,7 @@ import OrigamiIcon from '../components/OrigamiIcon.astro';
 import { Icon } from 'astro-icon/components';
 import { Image } from 'astro:assets';
 import profileImg from '../assets/profile.jpg';
-import { marked } from 'marked';
+import { renderMarkdown } from '../lib/markdown';
 
 const homeRaw = await import('../content/home.md');
 const { frontmatter } = homeRaw;
@@ -15,7 +15,7 @@ const Content = homeRaw.default;
 
 // "works in progress" is one markdown list in home.md. The admin editor
 // (src/admin/editor.ts) previews edits with the same renderer.
-const workingOnHtml = marked.parse(frontmatter.workingOn as string, { async: false });
+const workingOnHtml = renderMarkdown(frontmatter.workingOn as string);
 
 // The "outside of academics" sentence, assembled from home.md's list. Commas
 // between clauses, an Oxford "and" before the last one, period at the end.

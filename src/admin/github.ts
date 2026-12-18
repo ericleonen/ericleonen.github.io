@@ -40,28 +40,48 @@ const decodeB64 = (b64: string) =>
 
 /** A file's text as of commit `ref`. */
 export async function readFile(token: string, path: string, ref: string): Promise<string> {
-  const res = await gh(token, `/contents/${path}?ref=${ref}`);
+  const res = await gh(token, `/contents/${path.split('/').map(encodeURIComponent).join('/')}?ref=${ref}`);
   return decodeB64((await res.json()).content);
 }
 
+/** Names of the files in a repo folder as of commit `ref` ([] if it doesn't exist). */
+export async function listDir(token: string, path: string, ref: string): Promise<string[]> {
+  try {
+    const res = await gh(token, `/contents/${path.split('/').map(encodeURIComponent).join('/')}?ref=${ref}`);
+    const entries: Array<{ type: string; name: string }> = await res.json();
+    return Array.isArray(entries) ? entries.filter((e) => e.type === 'file').map((e) => e.name) : [];
+  } catch (err) {
+    if (err instanceof GitHubError && err.status === 404) return [];
+    throw err;
+  }
+}
+
+/** One file in a commit: new text, new binary content (base64), or a deletion. */
+export type FileChange =
+  | { path: string; text: string }
+  | { path: string; base64: string }
+  | { path: string; delete: true };
+
 /**
- * Commits new versions of `files` on top of commit `base` as a single commit,
- * then moves the deploy branch to it. Moving the branch is refused (422, "not
- * a fast forward") if anything else was committed after `base`, so edits never
- * silently overwrite changes made elsewhere. Resolves to the new commit's SHA.
+ * Commits `changes` on top of commit `base` as a single commit, then moves the
+ * deploy branch to it. Moving the branch is refused (422, "not a fast forward")
+ * if anything else was committed after `base`, so edits never silently
+ * overwrite changes made elsewhere. Resolves to the new commit's SHA.
  */
-export async function commitFiles(
-  token: string, base: string, files: Array<{ path: string; text: string }>, message: string,
-): Promise<string> {
+export async function commitFiles(token: string, base: string, changes: FileChange[], message: string): Promise<string> {
   const post = async (path: string, body: unknown) =>
     (await gh(token, path, { method: 'POST', body: JSON.stringify(body) })).json();
 
+  const tree = await Promise.all(changes.map(async (c) => {
+    const entry = { path: c.path, mode: '100644', type: 'blob' };
+    if ('delete' in c) return { ...entry, sha: null };
+    if ('text' in c) return { ...entry, content: c.text };
+    const blob = await post('/git/blobs', { content: c.base64, encoding: 'base64' });
+    return { ...entry, sha: blob.sha };
+  }));
   const baseCommit = await (await gh(token, `/git/commits/${base}`)).json();
-  const tree = await post('/git/trees', {
-    base_tree: baseCommit.tree.sha,
-    tree: files.map((f) => ({ path: f.path, mode: '100644', type: 'blob', content: f.text })),
-  });
-  const commit = await post('/git/commits', { message, tree: tree.sha, parents: [base] });
+  const newTree = await post('/git/trees', { base_tree: baseCommit.tree.sha, tree });
+  const commit = await post('/git/commits', { message, tree: newTree.sha, parents: [base] });
   await gh(token, `/git/refs/heads/${REPO.branch}`, {
     method: 'PATCH',
     body: JSON.stringify({ sha: commit.sha, force: false }),

@@ -25,6 +25,7 @@
     "astro": "^6.1.1",
     "astro-icon": "^1.1.5",
     "marked": "^18.4.2",
+    "marked-smartypants": "^1.1.12",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",
     "tailwindcss": "^4.2.2",

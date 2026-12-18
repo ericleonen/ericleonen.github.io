@@ -77,3 +77,115 @@ html.admin-mode.admin-locked [data-edit] {
   transition: background-color 100ms;
 }
 .wip-list a:hover { background-color: var(--color-blue-200); }
+
+/* ── Work page ───────────────────────────────────────────────────────────── */
+.work-list > .work-card { padding-block: 2rem; }
+.work-list > .work-card:first-of-type { padding-top: 0; }
+.work-list > .work-card:last-of-type { padding-bottom: 0; }
+.work-list > .work-card ~ .work-card { border-top: 1px solid #e5e7eb; }
+.work-list:has(.work-card) .work-empty { display: none; }
+.work-section { margin-bottom: 2.5rem; }
+.work-section-heading { margin-bottom: 1rem; }
+
+/* Wide screens: sections side by side, ~60% of the column each, so the second
+   one peeks in from the right. Scroll sideways (snapping) between them; each
+   scrolls vertically on its own. */
+@media (min-width: 1024px) {
+  .work-sections {
+    display: flex;
+    gap: 3rem;
+    height: max(24rem, calc(100dvh - 14rem));
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: thin;
+  }
+  .work-section {
+    flex: 0 0 60%;
+    margin-bottom: 0;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    padding-right: 1rem;
+    scrollbar-width: thin;
+  }
+  .work-section:first-child { scroll-snap-align: start; }
+  .work-section:last-child { scroll-snap-align: end; }
+  .work-section-heading {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    padding-bottom: 0.75rem;
+    margin-bottom: 0.25rem;
+    background: var(--color-paper);
+  }
+}
+
+/* Admin editor on the work page (src/admin/work.ts) */
+html.admin-mode .work-card {
+  padding-inline: 0.75rem;
+  outline: 1.5px dashed #fb923c;
+  outline-offset: -1px;
+  border-radius: 4px;
+  cursor: text;
+}
+html.admin-mode .work-list > .work-card:first-of-type { padding-top: 0.75rem; }
+html.admin-mode .work-list > .work-card:last-of-type { padding-bottom: 0.75rem; }
+html.admin-mode .work-card:hover { background-color: #fff7ed; }
+html.admin-mode .work-card.admin-dirty { outline: 2px solid #f97316; }
+html.admin-mode .work-card.admin-editing { outline: 2px solid #3b82f6; background-color: transparent; cursor: default; }
+html.admin-mode .work-card.admin-invalid { outline: 2px solid #dc2626; }
+html.admin-mode .work-card.admin-deleted { cursor: default; background: repeating-linear-gradient(-45deg, transparent 0 8px, #fee2e2 8px 9px); }
+html.admin-mode .work-card.admin-deleted > :not(.admin-work-bar) { opacity: 0.35; text-decoration: line-through; }
+html.admin-locked .work-card { cursor: not-allowed; outline-color: #d1d5db; }
+html.admin-locked .work-add-slot { display: none; }
+.admin-work-raw, .admin-work-invalid {
+  display: block;
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  font: inherit;
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  background: #fff;
+  border: 1px solid #d1d5db;
+  border-radius: 4px;
+  resize: none;
+  overflow: hidden;
+  outline: none;
+}
+.admin-work-raw:focus { border-color: #3b82f6; }
+.admin-work-invalid { border-color: #dc2626; }
+.admin-img-deleted img { opacity: 0.3; filter: grayscale(1); }
+.admin-img-new { box-shadow: 0 0 0 2px #22c55e; }
+
+/* "+ add" between work entries: an invisible strip that shows on hover */
+.work-add-slot { position: relative; height: 0; z-index: 5; }
+.work-add-slot > button {
+  position: absolute;
+  inset-inline: 0;
+  top: -14px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity 120ms;
+}
+.work-add-slot > button::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  border-top: 2px dashed #fb923c;
+}
+.work-add-slot > button > span {
+  position: relative;
+  padding: 0.125rem 0.625rem;
+  font-size: 0.75rem;
+  color: #fff;
+  background: #f97316;
+  border-radius: 999px;
+}
+.work-add-slot > button:hover, .work-add-slot > button:focus-visible { opacity: 1; }
+.work-list:not(:has(.work-card)) > .work-add-slot > button { opacity: 1; position: relative; top: 0.5rem; }

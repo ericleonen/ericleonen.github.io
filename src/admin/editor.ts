@@ -1,10 +1,10 @@
-// Admin editor: lets the site owner edit page text in place and commit the
+// Admin editor: lets the site owner edit page content in place and commit the
 // result straight to GitHub, which redeploys the site.
 //
-// A page opts in by marking elements with data-edit="<frontmatter key path>"
-// (or "body" for the markdown body), inside an ancestor with
-// data-edit-file="<repo path of the .md file>". data-edit-kind="markdown" makes
-// a field multi-line markdown; the default is a single line of plain text.
+// This file is the core: password prompt, banner, saving, and staying in sync
+// with the deploy. What's editable on a page comes from plugins (types.ts):
+//   fields.ts  text fields marked with data-edit (home page)
+//   work.ts    whole work entries, their images, adding and deleting them
 //
 // Loaded on demand (see AdminShortcut.astro), so visitors never download it.
 //
@@ -14,43 +14,27 @@
 //      and reloads onto the fresh build.
 //   2. After a save, the editor locks until that commit is live, then reloads.
 // So there is never more than one pending edit, and you always edit what's live.
-import { parseDocument } from 'yaml';
-import { marked } from 'marked';
 import credentials from './credentials.json';
 import { decryptSecret } from './crypto.js';
 import { REPO } from './config';
-import { GitHubError, commitFiles, deployFailed, headSha, readFile } from './github';
+import { GitHubError, commitFiles, deployFailed, headSha } from './github';
 import { RESUME_KEY, TOKEN_KEY } from './session';
+import { createFieldsPlugin } from './fields';
+import { createWorkPlugin } from './work';
+import type { EditorContext, EditorPlugin } from './types';
+import { escapeHtml } from '../lib/workCard';
 
 const POLL_MS = 8000;
 const MAX_RELOADS = 3;
 const DEV = import.meta.env.DEV;
 const ACTIONS_URL = `https://github.com/${REPO.owner}/${REPO.name}/actions`;
 
-type Kind = 'text' | 'markdown';
 type Phase = 'checking' | 'waiting' | 'editing' | 'saving' | 'error';
-
-interface Field {
-  el: HTMLElement;
-  file: string; // repo path of the .md file it lives in
-  key: string;
-  path: Array<string | number>;
-  kind: Kind;
-  original: string;
-  value: string;
-  before: string | null; // value when the current edit began; null when not editing
-}
-
-interface Source {
-  frontmatter: string; // YAML between the --- fences, with trailing newline
-  body: string;        // everything after the closing fence
-}
 
 let token: string | null = null;
 let phase: Phase | null = null; // null: editor not mounted
-let fields: Field[] = [];
-let sources = new Map<string, Source>();
-let base: string | null = null; // commit the loaded sources (and this page) come from
+let plugins: EditorPlugin[] = [];
+let base: string | null = null; // commit the page and the loaded sources come from
 let banner: HTMLElement | null = null;
 let modal: HTMLElement | null = null;
 
@@ -145,11 +129,27 @@ async function start(secret: string, reloads = 0) {
       await waitUntilCurrent(undefined, reloads);
       base = __BUILD_SHA__;
     }
-    await loadSources();
+    await loadPlugins();
+    // After the plugins' listeners, so it sees clicks they've already handled.
+    document.addEventListener('click', onClick, true);
     setPhase('editing');
   } catch (err) {
     fail(err);
   }
+}
+
+async function loadPlugins() {
+  if (!plugins.length) {
+    if (document.querySelector('[data-edit]')) plugins.push(createFieldsPlugin());
+    if (document.querySelector('[data-work-editor]')) plugins.push(createWorkPlugin());
+  }
+  const ctx: EditorContext = {
+    token: token!,
+    base: base!,
+    canEdit: () => phase === 'editing',
+    changed: () => { if (phase === 'editing') setPhase('editing'); },
+  };
+  for (const p of plugins) await p.load(ctx);
 }
 
 function mount() {
@@ -170,7 +170,6 @@ function mount() {
   banner.querySelector('[data-action=exit]')!.addEventListener('click', exit);
   document.body.append(banner);
 
-  document.addEventListener('click', onClick, true);
   document.addEventListener('keydown', onKeydown, true);
   window.addEventListener('beforeunload', onBeforeUnload);
   document.addEventListener('astro:after-swap', teardown);
@@ -178,19 +177,14 @@ function mount() {
 
 /** Leaves edit mode and forgets the token (the next shortcut asks for the password). */
 function exit() {
-  if (isDirty() && !confirm('Discard unsaved edits and exit?')) return;
+  if (changeCount() && !confirm('Discard unsaved edits and exit?')) return;
   sessionStorage.removeItem(TOKEN_KEY);
   teardown();
 }
 
 function teardown() {
-  for (const f of fields) {
-    f.value = f.original;
-    stopEditing(f);
-    render(f);
-  }
-  fields = [];
-  sources = new Map();
+  for (const p of plugins) p.teardown();
+  plugins = [];
   base = null;
   phase = null;
   token = null;
@@ -260,75 +254,28 @@ async function waitUntilCurrent(saved?: string, reloads = 0): Promise<void> {
   }
 }
 
-// ─── Reading and writing the .md files ──────────────────────────────────────
+// ─── Saving ─────────────────────────────────────────────────────────────────
 
-const FRONTMATTER = /^---\r?\n([\s\S]*?\r?\n)---(?:\r?\n|$)/;
-const tidyMarkdown = (text: string) => text.trim();
-
-/** Reads every file the page's fields come from, as of `base`, and binds the fields. */
-async function loadSources() {
-  const els = [...document.querySelectorAll<HTMLElement>('[data-edit]')];
-  const fileOf = (el: HTMLElement) => el.closest<HTMLElement>('[data-edit-file]')?.dataset.editFile;
-  const files = [...new Set(els.map(fileOf).filter((f): f is string => !!f))];
-
-  sources = new Map(await Promise.all(files.map(async (file) => {
-    const text = await readFile(token!, file, base!);
-    const match = text.match(FRONTMATTER);
-    if (!match) throw new Error(`${file} has no frontmatter.`);
-    return [file, { frontmatter: match[1], body: text.slice(match[0].length) }] as const;
-  })));
-  const docs = new Map([...sources].map(([file, src]) => [file, parseDocument(src.frontmatter)]));
-
-  fields = [];
-  for (const el of els) {
-    const file = fileOf(el);
-    const key = el.dataset.edit!;
-    const kind = (el.dataset.editKind ?? 'text') as Kind;
-    const path = key.split('.').map((p) => (/^\d+$/.test(p) ? Number(p) : p));
-    let value = !file ? undefined : key === 'body' ? sources.get(file)!.body : docs.get(file)!.getIn(path);
-    if (!file || typeof value !== 'string') {
-      console.warn(`[admin] ${key} (${file ?? 'no data-edit-file'}) is not editable text; leaving it read-only.`);
-      continue;
-    }
-    if (kind === 'markdown') value = tidyMarkdown(value);
-    fields.push({ el, file, key, path, kind, original: value, value, before: null });
-  }
-}
-
-/** The new text of `file` with `changed` (its fields) applied. */
-function buildFile(file: string, changed: Field[]): string {
-  const src = sources.get(file)!;
-  let frontmatter = src.frontmatter;
-  const yamlChanges = changed.filter((f) => f.key !== 'body');
-  if (yamlChanges.length) {
-    // parseDocument + setIn keeps comments, quoting and layout intact.
-    const doc = parseDocument(src.frontmatter);
-    for (const f of yamlChanges) doc.setIn(f.path, f.kind === 'markdown' ? f.value + '\n' : f.value);
-    frontmatter = doc.toString({ lineWidth: 0 });
-  }
-  const bodyField = changed.find((f) => f.key === 'body');
-  const body = bodyField
-    ? src.body.match(/^\s*/)![0] + bodyField.value + '\n'
-    : src.body;
-  return `---\n${frontmatter}---\n${body}`;
-}
+const changeCount = () => plugins.reduce((n, p) => n + p.changeCount(), 0);
+const problem = () => plugins.map((p) => p.problem()).find((x) => x) ?? null;
 
 async function save() {
   if (phase !== 'editing') return;
-  for (const f of fields) if (f.before !== null) finishEditing(f);
-  const changed = fields.filter((f) => f.value !== f.original);
-  if (!changed.length) return;
-
-  const byFile = new Map<string, Field[]>();
-  for (const f of changed) byFile.set(f.file, [...(byFile.get(f.file) ?? []), f]);
-  const files = [...byFile].map(([path, fs]) => ({ path, text: buildFile(path, fs) }));
-  const summary = [...byFile].map(([path, fs]) =>
-    `${path.replace(/^src\/content\//, '')} (${fs.map((f) => f.key).join(', ')})`).join('; ');
+  for (const p of plugins) p.finishPending();
+  if (!changeCount()) return;
+  const blocked = problem();
+  if (blocked) {
+    setPhase('editing', blocked);
+    return;
+  }
 
   setPhase('saving', 'committing…');
   let commit: string;
   try {
-    commit = await commitFiles(token!, base!, files, `Edit ${summary}\n\nCommitted from the site's admin editor.`);
+    const parts = await Promise.all(plugins.map((p) => p.changes()));
+    const files = parts.flatMap((c) => c.files);
+    const summary = parts.flatMap((c) => c.summary).join('; ');
+    commit = await commitFiles(token!, base!, files, `Admin edit: ${summary}\n\nCommitted from the site's admin editor.`);
   } catch (err) {
     if (err instanceof GitHubError && (err.status === 409 || err.status === 422)) {
       setPhase('editing', 'The repo changed on GitHub since you opened the editor. Copy your edits somewhere, then exit and reload.');
@@ -340,12 +287,11 @@ async function save() {
     return;
   }
 
-  for (const f of fields) f.original = f.value;
-  updateDirty();
+  for (const p of plugins) p.markSaved();
 
   if (DEV) {
     base = commit;
-    await loadSources();
+    await loadPlugins();
     setPhase('editing', `committed ${short(commit)} (dev server: not waiting for the deploy)`);
     return;
   }
@@ -357,77 +303,18 @@ async function save() {
 }
 
 function discard() {
-  if (phase !== 'editing' || !isDirty()) return;
-  if (!confirm('Discard all unsaved edits?')) return;
-  for (const f of fields) {
-    stopEditing(f);
-    f.value = f.original;
-    render(f);
-  }
-  updateDirty();
+  if (phase !== 'editing') return;
+  for (const p of plugins) p.finishPending();
+  if (!changeCount() || !confirm('Discard all unsaved edits?')) return;
+  for (const p of plugins) p.discard();
   setPhase('editing');
 }
 
-// ─── In-place editing ───────────────────────────────────────────────────────
-
-const escapeHtml = (s: string) =>
-  s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
-
-/** Shows a field's value formatted the way the built site would show it. */
-function render(f: Field) {
-  if (f.kind === 'markdown') f.el.innerHTML = marked.parse(f.value, { async: false });
-  else f.el.textContent = f.value;
-}
-
-function startEditing(f: Field) {
-  if (phase !== 'editing' || f.before !== null) return;
-  f.before = f.value;
-  f.el.textContent = f.value; // raw markdown
-  f.el.contentEditable = 'plaintext-only';
-  if (f.el.contentEditable !== 'plaintext-only') f.el.contentEditable = 'true'; // older browsers
-  f.el.classList.add('admin-editing');
-  f.el.addEventListener('blur', onFieldBlur);
-  f.el.focus();
-  const sel = getSelection();
-  sel?.selectAllChildren(f.el);
-  sel?.collapseToEnd();
-}
-
-/** Ends an edit, keeping the typed text (or the previous text if `cancel`). */
-function finishEditing(f: Field, cancel = false) {
-  if (f.before === null) return;
-  if (cancel) {
-    f.value = f.before;
-  } else {
-    const typed = f.el.innerText.replace(/\u00a0/g, ' ');
-    f.value = f.kind === 'markdown' ? tidyMarkdown(typed) : typed.replace(/\s+/g, ' ').trim();
-  }
-  stopEditing(f);
-  render(f);
-  updateDirty();
-}
-
-function stopEditing(f: Field) {
-  f.before = null;
-  f.el.removeEventListener('blur', onFieldBlur);
-  f.el.removeAttribute('contenteditable');
-  f.el.classList.remove('admin-editing');
-}
-
-const fieldOf = (target: EventTarget | null) =>
-  target instanceof Element ? fields.find((f) => f.el === target.closest('[data-edit]')) : undefined;
-
-function onFieldBlur(e: FocusEvent) {
-  const f = fieldOf(e.currentTarget);
-  if (f) finishEditing(f);
-}
-
 function onClick(e: MouseEvent) {
-  const f = fieldOf(e.target);
-  if (f) {
-    e.preventDefault(); // don't follow links inside editable text
-    startEditing(f);
-  } else if (isDirty() && e.target instanceof Element && e.target.closest('a[href]')
+  // Plugins handle (and preventDefault) clicks on what they edit; this only
+  // guards leaving the page with unsaved edits.
+  if (e.defaultPrevented || !changeCount()) return;
+  if (e.target instanceof Element && e.target.closest('a[href]')
       && !confirm('You have unsaved edits. Leave anyway?')) {
     e.preventDefault();
     e.stopPropagation();
@@ -438,31 +325,14 @@ function onKeydown(e: KeyboardEvent) {
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
     e.preventDefault();
     save();
-    return;
-  }
-  const f = fieldOf(e.target);
-  if (!f || f.before === null) return;
-  if (e.key === 'Escape') {
-    e.preventDefault();
-    finishEditing(f, true);
-  } else if (e.key === 'Enter' && f.kind !== 'markdown') {
-    e.preventDefault(); // single-line fields
-    f.el.blur();
   }
 }
 
 function onBeforeUnload(e: BeforeUnloadEvent) {
-  if (isDirty()) e.preventDefault();
+  if (changeCount()) e.preventDefault();
 }
 
 // ─── Banner ─────────────────────────────────────────────────────────────────
-
-const isDirty = () => fields.some((f) => f.value !== f.original || (f.before !== null && f.el.innerText !== f.before));
-
-function updateDirty() {
-  for (const f of fields) f.el.classList.toggle('admin-dirty', f.value !== f.original);
-  if (phase === 'editing') setPhase('editing');
-}
 
 const PHASE_COLORS: Record<Phase, string> = {
   checking: 'bg-gray-600',
@@ -479,12 +349,14 @@ function setPhase(next: Phase, status?: string) {
   banner.classList.add(PHASE_COLORS[next]);
   document.documentElement.classList.toggle('admin-locked', next !== 'editing');
 
-  const changed = fields.filter((f) => f.value !== f.original).length;
+  const changed = phase === 'editing' ? changeCount() : 0;
   const statusEl = banner.querySelector<HTMLElement>('[data-status]')!;
   if (status === undefined && next === 'editing') {
     status = changed
       ? `${changed} unsaved change${changed === 1 ? '' : 's'} · ⌘/Ctrl+S to save`
-      : 'click any outlined text to edit its markdown';
+      : 'click anything outlined to edit its markdown';
+    const blocked = problem();
+    if (blocked) status = blocked;
   }
   statusEl.textContent = status ?? '';
   statusEl.title = status ?? '';

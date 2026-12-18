@@ -46,8 +46,14 @@ page switches to an orange "admin editor mode". Click any outlined text to edit
 its raw markdown in place (Enter or click away to finish, Esc to cancel), then
 **save** (or Ctrl/⌘+S). All your edits go into one commit on `master` (to
 `src/content/home.md`, or each entry's file in `src/content/work/`), which
-redeploys the site. On the work page, each entry's title and description are
-editable; dates, links and new entries are still done in the files.
+redeploys the site.
+
+On the work page, clicking an entry opens its whole `.md` file (title, type,
+date, links and description); it's checked as you go, and saving is blocked
+until the frontmatter is valid. Hover between entries for **+ add**, use
+**delete** / **restore** on an entry, and **+ image** / **×** for its images
+(the caption you give an upload becomes its file name in `public/work/<entry>/`).
+Entries sort by date, so a new one gets a date that places it where you clicked.
 
 To keep the page, the repo and the live site in step, the editor only unlocks
 when the page you're looking at was built from the newest commit. After a save

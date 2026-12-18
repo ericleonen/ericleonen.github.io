@@ -9,15 +9,18 @@ interface Props {
   description?: string;
   /** Widens the column — for the origami gallery, which needs room to lay out rows. */
   wide?: boolean;
+  /** Wider still (max-w-6xl) on large screens — for the work page's side-by-side sections. */
+  xwide?: boolean;
 }
 
 const {
   title = 'Eric Leonen',
   description = 'Personal site of Eric Leonen',
   wide = false,
+  xwide = false,
 } = Astro.props;
 
-const column = wide ? 'max-w-4xl' : 'max-w-2xl';
+const column = xwide ? 'max-w-2xl lg:max-w-6xl' : wide ? 'max-w-4xl' : 'max-w-2xl';
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 
 const lastUpdated = new Date().toLocaleDateString('en-US', {

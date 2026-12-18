@@ -7,7 +7,7 @@
   },
   "scripts": {
     "dev": "astro dev",
-    "build": "node scripts/build-tex.js && astro build",
+    "build": "astro build",
     "build:cv": "node scripts/build-tex.js",
     "preview": "astro preview",
     "astro": "astro",

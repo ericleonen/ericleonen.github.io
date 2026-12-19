@@ -36,7 +36,7 @@
     {
       "title": "The Effect of Washington's 2021 Capital Gains Tax on Wealth Migration",
       "link": "https://drive.google.com/file/d/1KiKjG4HskirD6ZxklH8-1iwy5tTWYWSm/view?usp=sharing",
-      "dates":"Jun. 2026 -- Jul. 2026",
+      "dates": "Jun. 2026 -- Jul. 2026",
       "bullets": [
         "Estimated the causal effect of Washington's 7% capital gains tax on high-income out-migration in 2021",
         "Built a synthetic control unit via a differences-in-differences design, matched on Washington's low-income migration pre-trends",
@@ -50,7 +50,8 @@
       "location": "Seattle, WA",
       "dates": "Mar. 2026 -- Jun. 2026",
       "bullets": [
-        "Built a database of 11.8 million mathematical theorems and their 18 million dependencies from informal sources"
+        "Built a database of 11.8 million mathematical theorems and their 18 million dependencies from informal sources",
+        "Accepted to ICLR 2027"
       ]
     },
     {
@@ -61,7 +62,7 @@
       "dates": "Sep. 2025 -- Mar. 2026",
       "bullets": [
         "Built a semantic search engine over 9.2 million mathematical theorems using a vector embedding pipeline and AWS infrastructure",
-        "Accepted to the 2026 ICLR Workshop on LLM Reasoning"
+        "Accepted to the 2026 ICLR Workshop on LLM Reasoning and the 2026 NeurIPS Evaluations and Datasets Track"
       ]
     },
     {
@@ -116,8 +117,7 @@
     {
       "title": "Invitation to YC's 2026 AI Startup School",
       "organization": "Y Combinator",
-      "dates": "Jul. 2026",
-      "note": "Accepted"
+      "dates": "Jul. 2026"
     }
   ],
   "teaching": [

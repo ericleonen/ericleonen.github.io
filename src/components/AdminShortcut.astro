@@ -5,7 +5,7 @@
 <script>
   import { RESUME_KEY } from '../admin/session';
 
-  const editable = () => document.querySelector('[data-edit], [data-work-editor]') !== null;
+  const editable = () => document.querySelector('[data-edit], [data-work-editor], [data-cv-editor]') !== null;
   const loadEditor = () => import('../admin/editor');
 
   document.addEventListener('keydown', (e) => {

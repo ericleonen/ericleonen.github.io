@@ -88,8 +88,8 @@ html.admin-mode.admin-locked [data-edit] {
 .work-section:last-child { margin-bottom: 0; }
 .work-section-heading { margin-bottom: 1rem; }
 
-/* Admin editor on the work page (src/admin/work.ts) */
-html.admin-mode .work-card {
+/* Admin editor: work entries (src/admin/work.ts) and CV entries (src/admin/cv.ts) */
+html.admin-mode .admin-entry {
   padding-inline: 0.75rem;
   outline: 1.5px dashed #fb923c;
   outline-offset: -1px;
@@ -98,15 +98,15 @@ html.admin-mode .work-card {
 }
 html.admin-mode .work-list > .work-card:first-of-type { padding-top: 0.75rem; }
 html.admin-mode .work-list > .work-card:last-of-type { padding-bottom: 0.75rem; }
-html.admin-mode .work-card:hover { background-color: #fff7ed; }
-html.admin-mode .work-card.admin-dirty { outline: 2px solid #f97316; }
-html.admin-mode .work-card.admin-editing { outline: 2px solid #3b82f6; background-color: transparent; cursor: default; }
-html.admin-mode .work-card.admin-invalid { outline: 2px solid #dc2626; }
-html.admin-mode .work-card.admin-deleted { cursor: default; background: repeating-linear-gradient(-45deg, transparent 0 8px, #fee2e2 8px 9px); }
-html.admin-mode .work-card.admin-deleted > :not(.admin-work-bar) { opacity: 0.35; text-decoration: line-through; }
-html.admin-locked .work-card { cursor: not-allowed; outline-color: #d1d5db; }
-html.admin-locked .work-add-slot { display: none; }
-.admin-work-raw, .admin-work-invalid {
+html.admin-mode .admin-entry:hover { background-color: #fff7ed; }
+html.admin-mode .admin-entry.admin-dirty { outline: 2px solid #f97316; }
+html.admin-mode .admin-entry.admin-editing { outline: 2px solid #3b82f6; background-color: transparent; cursor: default; }
+html.admin-mode .admin-entry.admin-invalid { outline: 2px solid #dc2626; }
+html.admin-mode .admin-entry.admin-deleted { cursor: default; background: repeating-linear-gradient(-45deg, transparent 0 8px, #fee2e2 8px 9px); }
+html.admin-mode .admin-entry.admin-deleted > :not(.admin-entry-bar) { opacity: 0.35; text-decoration: line-through; }
+html.admin-locked .admin-entry { cursor: not-allowed; outline-color: #d1d5db; }
+html.admin-locked .admin-add-slot { display: none; }
+.admin-raw, .admin-raw-invalid {
   display: block;
   width: 100%;
   padding: 0.5rem 0.75rem;
@@ -121,14 +121,14 @@ html.admin-locked .work-add-slot { display: none; }
   overflow: hidden;
   outline: none;
 }
-.admin-work-raw:focus { border-color: #3b82f6; }
-.admin-work-invalid { border-color: #dc2626; }
+.admin-raw:focus { border-color: #3b82f6; }
+.admin-raw-invalid { border-color: #dc2626; }
 .admin-img-deleted img { opacity: 0.3; filter: grayscale(1); }
 .admin-img-new { box-shadow: 0 0 0 2px #22c55e; }
 
 /* "+ add" between work entries: an invisible strip that shows on hover */
-.work-add-slot { position: relative; height: 0; z-index: 5; }
-.work-add-slot > button {
+.admin-add-slot { position: relative; height: 0; z-index: 5; }
+.admin-add-slot > button {
   position: absolute;
   inset-inline: 0;
   top: -14px;
@@ -140,14 +140,14 @@ html.admin-locked .work-add-slot { display: none; }
   cursor: pointer;
   transition: opacity 120ms;
 }
-.work-add-slot > button::before {
+.admin-add-slot > button::before {
   content: "";
   position: absolute;
   inset-inline: 0;
   top: 50%;
   border-top: 2px dashed #fb923c;
 }
-.work-add-slot > button > span {
+.admin-add-slot > button > span {
   position: relative;
   padding: 0.125rem 0.625rem;
   font-size: 0.75rem;
@@ -155,5 +155,16 @@ html.admin-locked .work-add-slot { display: none; }
   background: #f97316;
   border-radius: 999px;
 }
-.work-add-slot > button:hover, .work-add-slot > button:focus-visible { opacity: 1; }
-.work-list:not(:has(.work-card)) > .work-add-slot > button { opacity: 1; position: relative; top: 0.5rem; }
+.admin-add-slot > button:hover, .admin-add-slot > button:focus-visible { opacity: 1; }
+:is(.work-list, .cv-list):not(:has(.admin-entry)) > .admin-add-slot > button { opacity: 1; position: relative; top: 0.5rem; }
+
+/* ── CV page ─────────────────────────────────────────────────────────────── */
+/* Gaps between entries, as sibling margins so the editor's zero-height
+   "+ add" strips between entries don't add space. */
+.cv-list { --cv-gap: 1rem; }
+.cv-list-research { --cv-gap: 1.5rem; }
+.cv-list > .cv-entry ~ .cv-entry { margin-top: var(--cv-gap); }
+html.admin-mode .cv-entry.admin-entry { padding-block: 0.5rem; }
+/* The "+ add" strip sits midway through the gap between CV entries. */
+.cv-list > .admin-add-slot > button { top: calc(var(--cv-gap) / 2 - 14px); }
+.cv-list > .admin-add-slot:first-child > button { top: -14px; }

@@ -135,6 +135,7 @@ export function createWorkPlugin(): EditorPlugin {
       root = document.querySelector<HTMLElement>('[data-work-editor]')!;
       items = [...root.querySelectorAll<HTMLElement>('.work-card')].map((el) => {
         const id = el.dataset.workId!;
+        el.classList.add('admin-entry');
         const images = [...el.querySelectorAll<HTMLImageElement>('.work-images img')].map((img) => ({
           name: decodeURIComponent(img.getAttribute('src')!.split('/').pop()!),
           src: img.getAttribute('src')!,
@@ -181,17 +182,17 @@ export function createWorkPlugin(): EditorPlugin {
   function render(it: Item) {
     const editing = it.before !== null;
     const label = isNew(it) ? `new · src/content/work/${newId(it)}.md` : '';
-    const bar = `<div class="admin-work-bar mb-3 flex items-center gap-3 text-xs text-gray-500">
+    const bar = `<div class="admin-entry-bar mb-3 flex items-center gap-3 text-xs text-gray-500">
       <span class="min-w-0 truncate">${escapeHtml(label)}</span>
       <button type="button" data-work-delete class="ml-auto rounded-sm px-2 py-0.5 ${it.deleted ? 'bg-gray-200 text-gray-700' : 'text-red-600 hover:bg-red-50'}">${it.deleted ? 'restore' : 'delete'}</button>
     </div>`;
     let content: string;
     if (editing) {
-      content = `${imagesHtml(it)}<textarea class="admin-work-raw mt-3" spellcheck="true">${escapeHtml(it.text)}</textarea>
-        <p class="admin-work-error mt-1 text-xs text-red-600">${escapeHtml(it.error ?? '')}</p>`;
+      content = `${imagesHtml(it)}<textarea class="admin-raw mt-3" spellcheck="true">${escapeHtml(it.text)}</textarea>
+        <p class="admin-raw-error mt-1 text-xs text-red-600">${escapeHtml(it.error ?? '')}</p>`;
     } else if (it.error) {
-      content = `${imagesHtml(it)}<pre class="admin-work-invalid mt-3">${escapeHtml(it.text)}</pre>
-        <p class="admin-work-error mt-1 text-xs text-red-600">${escapeHtml(it.error)} Click to fix.</p>`;
+      content = `${imagesHtml(it)}<pre class="admin-raw-invalid mt-3">${escapeHtml(it.text)}</pre>
+        <p class="admin-raw-error mt-1 text-xs text-red-600">${escapeHtml(it.error)} Click to fix.</p>`;
     } else {
       content = workCardHtml({ ...it.parsed, images: [] }, imagesHtml(it));
     }
@@ -211,7 +212,7 @@ export function createWorkPlugin(): EditorPlugin {
 
   /** Puts each card in its section, newest first, with "add" slots between. */
   function place() {
-    root.querySelectorAll('.work-add-slot').forEach((s) => s.remove());
+    root.querySelectorAll('.admin-add-slot').forEach((s) => s.remove());
     for (const [type, list] of lists()) {
       const cards = items.filter((it) => it.parsed.type === type)
         .sort((a, b) => b.parsed.date.valueOf() - a.parsed.date.valueOf());
@@ -226,7 +227,7 @@ export function createWorkPlugin(): EditorPlugin {
 
   function slot(type: WorkType, index: number) {
     const el = document.createElement('div');
-    el.className = 'work-add-slot';
+    el.className = 'admin-add-slot';
     el.innerHTML = `<button type="button" data-add="${type}:${index}"><span>+ add ${type}</span></button>`;
     return el;
   }
@@ -277,7 +278,7 @@ export function createWorkPlugin(): EditorPlugin {
     const text = template(type, date);
     const parsed = (parseEntry(text) as { parsed: Parsed }).parsed;
     const el = document.createElement('article');
-    el.className = 'work-card';
+    el.className = 'work-card admin-entry';
     const it: Item = {
       el, id: null, original: null, text, parsed, error: null, deleted: false,
       images: [], originalImages: [], before: null,
@@ -466,9 +467,9 @@ export function createWorkPlugin(): EditorPlugin {
     discard,
     teardown() {
       discard();
-      root.querySelectorAll('.work-add-slot').forEach((s) => s.remove());
+      root.querySelectorAll('.admin-add-slot').forEach((s) => s.remove());
       for (const it of items) {
-        it.el.classList.remove('admin-dirty', 'admin-deleted', 'admin-invalid', 'admin-editing');
+        it.el.classList.remove('admin-entry', 'admin-dirty', 'admin-deleted', 'admin-invalid', 'admin-editing');
         it.el.innerHTML = workCardHtml({
           ...it.parsed,
           images: it.images.map((im) => ({ src: im.src, alt: im.name.replace(/\.[^.]+$/, '') })),

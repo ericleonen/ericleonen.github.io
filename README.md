@@ -41,7 +41,7 @@ emoji and a link; the sentence re-punctuates itself when you add or reorder them
 
 ### In the browser (admin editor)
 
-Press **Ctrl+Shift+Alt+E** on the home page or the work page, enter the admin password, and the
+Press **Ctrl+Shift+Alt+E** on the home, work or CV page, enter the admin password, and the
 page switches to an orange "admin editor mode". Click any outlined text to edit
 its raw markdown in place (Enter or click away to finish, Esc to cancel), then
 **save** (or Ctrl/⌘+S). All your edits go into one commit on `master` (to
@@ -54,6 +54,12 @@ until the frontmatter is valid. Hover between entries for **+ add**, use
 **delete** / **restore** on an entry, and **+ image** / **×** for its images
 (the caption you give an upload becomes its file name in `public/work/<entry>/`).
 Entries sort by date, so a new one gets a date that places it where you clicked.
+
+On the CV page (`src/content/cv.json`), each part (contact line, interests,
+skills, and every education / research / award / teaching entry) opens as a
+small block of YAML, checked as you type. List entries have **↑ ↓** to reorder
+and **delete**, and **+ add** appears between them. Saving rewrites `cv.json`
+in its usual format, so `npm run build:cv` (the PDF) still reads it.
 
 To keep the page, the repo and the live site in step, the editor only unlocks
 when the page you're looking at was built from the newest commit. After a save

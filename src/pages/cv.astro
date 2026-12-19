@@ -1,111 +1,37 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import Highlight from '../components/Highlight.astro';
-import Link from '../components/Link.astro';
 import cv from '../content/cv.json';
+import { CV_BLOCKS, CV_LISTS } from '../lib/cv';
 
-function dash(str: string) {
-  return str.replace(/--/g, '–');
-}
+const data = cv as Record<string, any>;
+const block = (key: string) => CV_BLOCKS[key].render(data[key]);
+const lists = Object.entries(CV_LISTS);
 ---
 
 <Layout title="CV — Eric Leonen">
-  <h1 class="text-2xl font-bold mb-1"><Highlight>CV</Highlight></h1>
-  <p class="text-sm text-gray-500 mb-8">
-    {cv.contact.location} · {cv.contact.phone} ·
-    {cv.contact.email.replace('@', ' [at] ')} ·
-    <Link href={`https://${cv.contact.github}`} external>{cv.contact.github}</Link> ·
-    <Link href={`https://${cv.contact.linkedin}`} external>LinkedIn</Link>
-  </p>
+  <!-- data-cv-* attributes are read by the admin editor (src/admin/cv.ts). -->
+  <div data-cv-editor data-cv-file="src/content/cv.json">
+    <h1 class="text-2xl font-bold mb-1"><Highlight>CV</Highlight></h1>
+    <div class="cv-entry text-sm text-gray-500 mb-8" data-cv-block="contact" set:html={block("contact")} />
 
-  <section class="mb-10">
-    <h2 class="text-lg font-semibold mb-4"><Highlight>research interests</Highlight></h2>
-    <p class="text-sm">{cv.interests.join(', ')}</p>
-  </section>
+    <section class="mb-10">
+      <h2 class="text-lg font-semibold mb-4"><Highlight>research interests</Highlight></h2>
+      <div class="cv-entry" data-cv-block="interests" set:html={block('interests')} />
+    </section>
 
-  <section class="mb-10">
-    <h2 class="text-lg font-semibold mb-4"><Highlight>education</Highlight></h2>
-    {cv.education.map(edu => (
-      <div>
-        <div class="flex justify-between items-baseline">
-          <span class="font-medium">{edu.institution}</span>
-          <span class="text-sm text-gray-500">{edu.location}</span>
+    {lists.map(([key, part]) => (
+      <section class="mb-10">
+        <h2 class="text-lg font-semibold mb-4"><Highlight>{part.heading}</Highlight></h2>
+        <div class:list={['cv-list', `cv-list-${key}`]} data-cv-list={key}>
+          {(data[key] as unknown[]).map(entry => <div class="cv-entry" set:html={part.render(entry)} />)}
         </div>
-        <div class="flex justify-between items-baseline">
-          <span class="text-sm">{edu.degree}</span>
-          <span class="text-sm text-gray-500">{dash(edu.graduated)}</span>
-        </div>
-        <p class="text-sm mt-1">GPA: {edu.gpa}</p>
-        <p class="text-sm text-gray-500 mt-1">
-          <span class="italic">Relevant Coursework:</span> {edu.coursework.join(', ')}
-        </p>
-      </div>
+      </section>
     ))}
-  </section>
 
-  <section class="mb-10">
-    <h2 class="text-lg font-semibold mb-4"><Highlight>research experience</Highlight></h2>
-    <div class="space-y-6">
-      {cv.research.map(r => (
-        <div>
-          {r.link
-            ? <Link href={r.link} external>{r.title}</Link>
-            : <p class="font-medium">{r.title}</p>
-          }
-          <div class="flex justify-between items-baseline">
-            <span class="text-sm text-gray-500 italic">{r.organization}, {r.location}</span>
-            <span class="text-sm text-gray-500 ml-4 shrink-0">{dash(r.dates)}</span>
-          </div>
-          <ul class="mt-1 list-disc list-outside pl-5 text-sm space-y-0.5">
-            {r.bullets.map(b => <li>{dash(b)}</li>)}
-          </ul>
-        </div>
-      ))}
-    </div>
-  </section>
-
-  <section class="mb-10">
-    <h2 class="text-lg font-semibold mb-4"><Highlight>honors & awards</Highlight></h2>
-    <div class="space-y-4">
-      {cv.awards.map(a => (
-        <div>
-          <div class="flex justify-between items-baseline">
-            <span class="font-medium">{a.title}</span>
-            <span class="text-sm text-gray-500 ml-4 shrink-0">{dash(a.dates)}</span>
-          </div>
-          <div class="flex justify-between items-baseline">
-            <span class="text-sm text-gray-500 italic">{a.organization}</span>
-            <span class="text-sm text-gray-500 ml-4 shrink-0">{a.note}</span>
-          </div>
-        </div>
-      ))}
-    </div>
-  </section>
-
-  <section class="mb-10">
-    <h2 class="text-lg font-semibold mb-4"><Highlight>teaching experience</Highlight></h2>
-    <div class="space-y-4">
-      {cv.teaching.map(t => (
-        <div>
-          <div class="flex justify-between items-baseline">
-            <span class="font-medium">{t.title}</span>
-            <span class="text-sm text-gray-500 ml-4 shrink-0">{dash(t.dates)}</span>
-          </div>
-          <span class="text-sm text-gray-500 italic">{t.organization}, {t.location}</span>
-          <p class="text-sm">{dash(t.courses)}</p>
-        </div>
-      ))}
-    </div>
-  </section>
-
-  <section>
-    <h2 class="text-lg font-semibold mb-4"><Highlight>skills</Highlight></h2>
-    <div class="space-y-1">
-      {Object.entries(cv.skills).map(([cat, items]) => (
-        <p class="text-sm">
-          <span class="font-medium">{cat}:</span> {(items as string[]).join(', ')}
-        </p>
-      ))}
-    </div>
-  </section>
+    <section>
+      <h2 class="text-lg font-semibold mb-4"><Highlight>skills</Highlight></h2>
+      <div class="cv-entry" data-cv-block="skills" set:html={block('skills')} />
+    </section>
+  </div>
 </Layout>

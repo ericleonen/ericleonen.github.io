@@ -5,6 +5,7 @@
 // with the deploy. What's editable on a page comes from plugins (types.ts):
 //   fields.ts  text fields marked with data-edit (home page)
 //   work.ts    whole work entries, their images, adding and deleting them
+//   cv.ts      the CV's parts and entries (cv.json), as small YAML blocks
 //
 // Loaded on demand (see AdminShortcut.astro), so visitors never download it.
 //
@@ -21,6 +22,7 @@ import { GitHubError, commitFiles, deployFailed, headSha } from './github';
 import { RESUME_KEY, TOKEN_KEY } from './session';
 import { createFieldsPlugin } from './fields';
 import { createWorkPlugin } from './work';
+import { createCvPlugin } from './cv';
 import type { EditorContext, EditorPlugin } from './types';
 import { escapeHtml } from '../lib/workCard';
 
@@ -142,6 +144,7 @@ async function loadPlugins() {
   if (!plugins.length) {
     if (document.querySelector('[data-edit]')) plugins.push(createFieldsPlugin());
     if (document.querySelector('[data-work-editor]')) plugins.push(createWorkPlugin());
+    if (document.querySelector('[data-cv-editor]')) plugins.push(createCvPlugin());
   }
   const ctx: EditorContext = {
     token: token!,
@@ -354,7 +357,7 @@ function setPhase(next: Phase, status?: string) {
   if (status === undefined && next === 'editing') {
     status = changed
       ? `${changed} unsaved change${changed === 1 ? '' : 's'} · ⌘/Ctrl+S to save`
-      : 'click anything outlined to edit its markdown';
+      : 'click anything outlined to edit it';
     const blocked = problem();
     if (blocked) status = blocked;
   }

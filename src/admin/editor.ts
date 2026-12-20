@@ -23,6 +23,7 @@ import { RESUME_KEY, TOKEN_KEY } from './session';
 import { createFieldsPlugin } from './fields';
 import { createWorkPlugin } from './work';
 import { createCvPlugin } from './cv';
+import { createNoteListPlugin, createNotePlugin } from './notes';
 import type { EditorContext, EditorPlugin } from './types';
 import { escapeHtml } from '../lib/workCard';
 
@@ -145,6 +146,8 @@ async function loadPlugins() {
     if (document.querySelector('[data-edit]')) plugins.push(createFieldsPlugin());
     if (document.querySelector('[data-work-editor]')) plugins.push(createWorkPlugin());
     if (document.querySelector('[data-cv-editor]')) plugins.push(createCvPlugin());
+    if (document.querySelector('[data-notes-list]')) plugins.push(createNoteListPlugin());
+    if (document.querySelector('[data-note]')) plugins.push(createNotePlugin());
   }
   const ctx: EditorContext = {
     token: token!,
@@ -175,7 +178,13 @@ function mount() {
 
   document.addEventListener('keydown', onKeydown, true);
   window.addEventListener('beforeunload', onBeforeUnload);
-  document.addEventListener('astro:after-swap', teardown);
+  document.addEventListener('astro:after-swap', onNavigated);
+}
+
+/** Moved to another page of the site (Astro client-side navigation): stay in edit mode there. */
+function onNavigated() {
+  if (phase === 'editing') sessionStorage.setItem(RESUME_KEY, '0');
+  teardown();
 }
 
 /** Leaves edit mode and forgets the token (the next shortcut asks for the password). */
@@ -197,7 +206,7 @@ function teardown() {
   document.removeEventListener('click', onClick, true);
   document.removeEventListener('keydown', onKeydown, true);
   window.removeEventListener('beforeunload', onBeforeUnload);
-  document.removeEventListener('astro:after-swap', teardown);
+  document.removeEventListener('astro:after-swap', onNavigated);
 }
 
 function fail(err: unknown) {
@@ -227,8 +236,9 @@ async function liveSha(): Promise<string | null> {
  * Resolves once this page is the build of the newest commit. If a newer build
  * is already live, reloads onto it; if one is still deploying, waits for it.
  * `saved` is a commit we just made, in case GitHub's API hasn't caught up yet.
+ * `target` is where to reload to, if not this page (e.g. a renamed note).
  */
-async function waitUntilCurrent(saved?: string, reloads = 0): Promise<void> {
+async function waitUntilCurrent(saved?: string, reloads = 0, target?: string): Promise<void> {
   const started = Date.now();
   setPhase(saved ? 'waiting' : 'checking', saved ? `saved ${short(saved)} · waiting for deploy…` : 'checking the site is up to date…');
   for (;;) {
@@ -242,7 +252,7 @@ async function waitUntilCurrent(saved?: string, reloads = 0): Promise<void> {
       }
       sessionStorage.setItem(RESUME_KEY, String(reloads + 1));
       // A new URL so neither the browser nor the CDN can hand back the old page.
-      const url = new URL(location.href);
+      const url = new URL(target ?? location.href, location.origin);
       url.searchParams.set('admin', short(want));
       location.replace(url);
       return new Promise(() => {}); // the page is going away
@@ -274,8 +284,10 @@ async function save() {
 
   setPhase('saving', 'committing…');
   let commit: string;
+  let redirect: string | undefined;
   try {
     const parts = await Promise.all(plugins.map((p) => p.changes()));
+    redirect = parts.map((c) => c.redirect).find(Boolean);
     const files = parts.flatMap((c) => c.files);
     const summary = parts.flatMap((c) => c.summary).join('; ');
     commit = await commitFiles(token!, base!, files, `Admin edit: ${summary}\n\nCommitted from the site's admin editor.`);
@@ -292,6 +304,11 @@ async function save() {
 
   for (const p of plugins) p.markSaved();
 
+  if (DEV && redirect) {
+    sessionStorage.setItem(RESUME_KEY, '0');
+    location.assign(redirect);
+    return;
+  }
   if (DEV) {
     base = commit;
     await loadPlugins();
@@ -299,7 +316,7 @@ async function save() {
     return;
   }
   try {
-    await waitUntilCurrent(commit);
+    await waitUntilCurrent(commit, 0, redirect);
   } catch (err) {
     fail(err);
   }

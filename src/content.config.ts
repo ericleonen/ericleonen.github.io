@@ -43,4 +43,16 @@ const origami = defineCollection({
   }),
 });
 
-export const collections = { work, docs, origami };
+// eric's notes: summaries + quizzes for papers. The file name is the URL slug
+// (/notes/<slug>); the format of the body is described in src/lib/notes.ts.
+const notes = defineCollection({
+  loader: glob({ pattern: '**/[^_]*.md', base: './src/content/notes' }),
+  schema: z.object({
+    title: z.string(),
+    authors: z.string(),
+    citation: z.string(),
+    read: z.date(),
+  }),
+});
+
+export const collections = { work, docs, origami, notes };

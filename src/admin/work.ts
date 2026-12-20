@@ -83,7 +83,7 @@ Describe it in a sentence or two of markdown.
 `;
 }
 
-const slugify = (title: string) =>
+export const slugify = (title: string) =>
   title.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60).replace(/-+$/, '') || 'untitled';
 

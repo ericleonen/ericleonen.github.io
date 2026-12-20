@@ -168,3 +168,14 @@ html.admin-mode .cv-entry.admin-entry { padding-block: 0.5rem; }
 /* The "+ add" strip sits midway through the gap between CV entries. */
 .cv-list > .admin-add-slot > button { top: calc(var(--cv-gap) / 2 - 14px); }
 .cv-list > .admin-add-slot:first-child > button { top: -14px; }
+
+/* ── eric's notes ────────────────────────────────────────────────────────── */
+.note-list > .note-item { padding-block: 1.25rem; }
+.note-list > .note-item:first-of-type { padding-top: 0; }
+.note-list > .note-item ~ .note-item { border-top: 1px solid #e5e7eb; }
+.note-list:has(.note-item) .note-empty { display: none; }
+/* Citations wrap with a hanging indent, as in a reference list. */
+.note-citation { padding-left: 2em; text-indent: -2em; }
+html.admin-mode .note-item.admin-deleted a { opacity: 0.35; text-decoration: line-through; }
+html.admin-locked .admin-note-add { display: none; }
+html.admin-mode [data-note].admin-entry { padding-bottom: 1rem; }

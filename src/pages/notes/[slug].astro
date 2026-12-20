@@ -1,0 +1,33 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Link from '../../components/Link.astro';
+import { Icon } from 'astro-icon/components';
+import { getCollection } from 'astro:content';
+import { noteHtml, parseNoteBody } from '../../lib/notes';
+
+export async function getStaticPaths() {
+  const notes = await getCollection('notes');
+  return notes.map(note => ({ params: { slug: note.id }, props: { note } }));
+}
+
+const { note } = Astro.props;
+const body = parseNoteBody(note.body ?? '');
+if ('error' in body) throw new Error(`${note.filePath}: ${body.error}`);
+---
+
+<Layout title={`${note.data.title} — eric's notes`} description={`eric's summary of ${note.data.title} (${note.data.authors}).`}>
+  <Link href="/notes" class="inline-flex items-center gap-1.5 text-sm mb-8">
+    <Icon name="lucide:arrow-left" class="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+    eric's notes
+  </Link>
+
+  <!-- data-note-* attributes are read by the admin editor (src/admin/notes.ts). -->
+  <article data-note data-note-slug={note.id} data-note-file={note.filePath} set:html={noteHtml(note.data, body)} />
+
+  <script>
+    import { mountQuiz } from '../../lib/quiz';
+    document.addEventListener('astro:page-load', () => {
+      document.querySelectorAll<HTMLElement>('[data-quiz]').forEach(mountQuiz);
+    });
+  </script>
+</Layout>

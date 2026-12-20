@@ -31,6 +31,39 @@ up. The body is regular markdown — inline links, bold, italics all render.
 `src/content/origami/_template.md` is a copy-paste starting point; anything
 starting with `_` is ignored by the site. Models are shown newest `date` first.
 
+## eric's notes
+
+Each paper is one file, `src/content/notes/<slug>.md` (the slug is the URL:
+`/notes/<slug>`). Copy `src/content/notes/_template.md` (files starting with
+`_` are ignored), or add notes from the admin editor:
+
+```md
+---
+title: "Minimum Wages and Employment"
+authors: "Card & Krueger (1994)"   # the preview line in the list
+citation: >-
+  Card, D., & Krueger, A. B. (1994). Minimum wages and employment: ...
+  *The American Economic Review*, *84*(4), 772–793.
+read: 2026-12-20                   # when you read it; the list is newest first
+---
+
+Your summary, in markdown (shown as "eric's summary").
+
+## Quiz
+
+### Which state raised its minimum wage in 1992?
+- [ ] Pennsylvania
+- [x] New Jersey
+
+> Optional explanation, shown after answering.
+```
+
+Everything before `## Quiz` is the summary. Each `###` heading under it is one
+multiple-choice question: its `- [ ]` / `- [x]` lines are the choices (two or
+more, exactly one `[x]`), and `> ` lines are the explanation. The quiz shows
+one question at a time and a score at the end. A malformed quiz fails the
+build with the line number (the admin editor shows the same message as you type).
+
 ## Editing the home page
 
 Everything on the home page comes from `src/content/home.md`'s frontmatter: the
@@ -41,7 +74,7 @@ emoji and a link; the sentence re-punctuates itself when you add or reorder them
 
 ### In the browser (admin editor)
 
-Press **Ctrl+Shift+Alt+E** on the home, work or CV page, enter the admin password, and the
+Press **Ctrl+Shift+Alt+E** on the home, work, CV or notes pages, enter the admin password, and the
 page switches to an orange "admin editor mode". Click any outlined text to edit
 its raw markdown in place (Enter or click away to finish, Esc to cancel), then
 **save** (or Ctrl/⌘+S). All your edits go into one commit on `master` (to
@@ -60,6 +93,14 @@ skills, and every education / research / award / teaching entry) opens as a
 small block of YAML, checked as you type. List entries have **↑ ↓** to reorder
 and **delete**, and **+ add** appears between them. Saving rewrites `cv.json`
 in its usual format, so `npm run build:cv` (the PDF) still reads it.
+
+On **eric's notes** (`/notes`), **+ add note** opens a new note's whole file
+from a template (see below), with its URL slug filled in from the title until
+you type your own; saving one new note takes you to its page. Each note in the
+list has **delete** / **restore**. On a note's own page, click it to edit the
+whole file, previewed exactly as published (the quiz stays playable; clicks on
+it don't open the editor), and change its slug in the box above it; saving
+then moves the file and takes you to the new URL.
 
 To keep the page, the repo and the live site in step, the editor only unlocks
 when the page you're looking at was built from the newest commit. After a save

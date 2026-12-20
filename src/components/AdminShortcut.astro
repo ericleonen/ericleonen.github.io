@@ -5,7 +5,8 @@
 <script>
   import { RESUME_KEY } from '../admin/session';
 
-  const editable = () => document.querySelector('[data-edit], [data-work-editor], [data-cv-editor]') !== null;
+  const editable = () =>
+    document.querySelector('[data-edit], [data-work-editor], [data-cv-editor], [data-notes-list], [data-note]') !== null;
   const loadEditor = () => import('../admin/editor');
 
   document.addEventListener('keydown', (e) => {
@@ -16,10 +17,11 @@
     }
   });
 
-  // The editor reloads the page to pick up a fresh deploy; reopen it afterwards.
+  // The editor reloads the page to pick up a fresh deploy, and stays on when you
+  // move to another page; reopen it there. Pages with nothing to edit end it.
   document.addEventListener('astro:page-load', () => {
-    if (sessionStorage.getItem(RESUME_KEY) !== null && editable()) {
-      loadEditor().then((m) => m.resume());
-    }
+    if (sessionStorage.getItem(RESUME_KEY) === null) return;
+    if (editable()) loadEditor().then((m) => m.resume());
+    else sessionStorage.removeItem(RESUME_KEY);
   });
 </script>

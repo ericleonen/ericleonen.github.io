@@ -20,8 +20,11 @@ export interface EditorPlugin {
   changeCount(): number;
   /** A reason saving is blocked right now (e.g. invalid frontmatter), or null. */
   problem(): string | null;
-  /** The files to commit, plus short descriptions for the commit message. */
-  changes(): Promise<{ files: FileChange[]; summary: string[] }>;
+  /**
+   * The files to commit, plus short descriptions for the commit message, and
+   * optionally the page to land on once deployed (e.g. a new or renamed note).
+   */
+  changes(): Promise<{ files: FileChange[]; summary: string[]; redirect?: string }>;
   /** The changes were committed: they're the new baseline. */
   markSaved(): void;
   /** Throws away every unsaved change. */

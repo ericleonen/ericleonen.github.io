@@ -10,6 +10,7 @@ const groups = [
     { href: '/cv',   label: 'CV' },
   ],
   [
+    { href: '/notes',   label: '🏦', emoji: true, title: "eric's notes" },
     { href: '/origami', label: 'origami', icon: true },
   ],
 ];
@@ -43,6 +44,8 @@ const item = 'relative z-10 inline-block -rotate-1 px-2 py-0.5 text-base font-me
               data-nav-item
               aria-current={isActive(link.href) ? 'page' : undefined}
               class={item}
+              title={link.title}
+              aria-label={link.title}
             >{link.icon ? <OrigamiIcon /> : link.emoji ? <Emoji>{link.label}</Emoji> : link.label}</a>
           </li>
         ))}

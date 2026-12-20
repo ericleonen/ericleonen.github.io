@@ -6,3 +6,6 @@ import { markedSmartypants } from 'marked-smartypants';
 const md = new Marked(markedSmartypants());
 
 export const renderMarkdown = (text: string) => md.parse(text, { async: false });
+
+/** Markdown for a single line (no surrounding <p>): citations, quiz questions. */
+export const renderInline = (text: string) => md.parseInline(text, { async: false });

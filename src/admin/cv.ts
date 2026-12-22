@@ -8,6 +8,7 @@ import { Document, parse, visit, isScalar } from 'yaml';
 import { CV_BLOCKS, CV_LISTS, checkCvPart, formatCvJson, type CvData } from '../lib/cv';
 import { escapeHtml } from '../lib/workCard';
 import { readFile } from './github';
+import { autoGrow } from './textarea';
 import type { EditorContext, EditorPlugin } from './types';
 
 interface Entry {
@@ -123,10 +124,8 @@ export function createCvPlugin(): EditorPlugin {
     e.el.classList.toggle('admin-editing', editing);
     if (editing) {
       const ta = e.el.querySelector('textarea')!;
-      const fit = () => { ta.style.height = 'auto'; ta.style.height = `${ta.scrollHeight + 2}px`; };
-      ta.addEventListener('input', fit);
+      autoGrow(ta);
       ta.addEventListener('blur', () => finishEditing(e));
-      requestAnimationFrame(fit);
     }
   }
 

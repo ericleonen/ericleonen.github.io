@@ -15,6 +15,7 @@ import { escapeHtml } from '../lib/workCard';
 import { FRONTMATTER } from './fields';
 import { listDir, readFile, type FileChange } from './github';
 import { slugify } from './work';
+import { autoGrow } from './textarea';
 import type { EditorContext, EditorPlugin } from './types';
 
 const DIR = 'src/content/notes';
@@ -80,12 +81,6 @@ const slugInput = (slug: string) =>
   `<label class="flex min-w-0 items-center gap-1 text-xs text-gray-500">/notes/<input data-note-slug-input value="${escapeHtml(slug)}" spellcheck="false"
     class="min-w-0 flex-1 rounded-sm border border-gray-300 bg-white px-1.5 py-0.5 font-mono text-xs text-gray-800 outline-none focus:border-blue-500" /></label>`;
 
-function fitTextarea(ta: HTMLTextAreaElement) {
-  const fit = () => { ta.style.height = 'auto'; ta.style.height = `${ta.scrollHeight + 2}px`; };
-  ta.addEventListener('input', fit);
-  requestAnimationFrame(fit);
-}
-
 // ─── A note's own page ──────────────────────────────────────────────────────
 
 export function createNotePlugin(): EditorPlugin {
@@ -145,7 +140,7 @@ export function createNotePlugin(): EditorPlugin {
     el.querySelectorAll<HTMLElement>('[data-quiz]').forEach(mountQuiz);
     if (editing) {
       const ta = el.querySelector('textarea')!;
-      fitTextarea(ta);
+      autoGrow(ta);
       ta.addEventListener('blur', () => finishEditing());
     }
   }
@@ -300,7 +295,7 @@ export function createNoteListPlugin(): EditorPlugin {
         </div>
         <textarea class="admin-raw" spellcheck="true">${escapeHtml(it.text)}</textarea>
         <p class="admin-raw-error mt-1 text-xs text-red-600">${escapeHtml(it.error ?? slugErrorOf(it) ?? '')}</p>`;
-      fitTextarea(it.el.querySelector('textarea')!);
+      autoGrow(it.el.querySelector('textarea')!);
     } else {
       const link = it.el.querySelector('a')?.outerHTML ?? '';
       it.el.innerHTML = `<div class="admin-entry-bar flex items-start gap-3">

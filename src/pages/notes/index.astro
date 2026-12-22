@@ -3,6 +3,10 @@ import Layout from '../../layouts/Layout.astro';
 import Highlight from '../../components/Highlight.astro';
 import { getCollection } from 'astro:content';
 import { noteListItemHtml } from '../../lib/notes';
+import { renderMarkdown } from '../../lib/markdown';
+
+// The intro text lives in src/content/notes.md (editable in admin mode).
+const { frontmatter } = await import('../../content/notes.md');
 
 const notes = (await getCollection('notes'))
   .sort((a, b) => b.data.read.valueOf() - a.data.read.valueOf());
@@ -10,9 +14,9 @@ const notes = (await getCollection('notes'))
 
 <Layout title="eric's notes — Eric Leonen" description="Summaries and quizzes for the papers Eric Leonen reads.">
   <h1 class="text-2xl font-bold mb-3"><Highlight>eric's notes</Highlight></h1>
-  <p class="text-gray-800 leading-relaxed mb-8">
-    Like SparkNotes, but for the papers I read: my summary of each, plus a quiz to check you (or I) got it.
-  </p>
+  <div data-edit-file="src/content/notes.md" class="mb-8">
+    <div class="text-gray-800 leading-relaxed prose prose-gray max-w-none" data-edit="intro" data-edit-kind="markdown" set:html={renderMarkdown(frontmatter.intro)} />
+  </div>
 
   <!-- data-notes-* attributes are read by the admin editor (src/admin/notes.ts). -->
   <div class="note-list" data-notes-list>

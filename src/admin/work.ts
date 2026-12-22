@@ -9,6 +9,7 @@ import { parseDocument } from 'yaml';
 import { escapeHtml, workCardHtml, type WorkLink } from '../lib/workCard';
 import { listDir, readFile, type FileChange } from './github';
 import { FRONTMATTER } from './fields';
+import { autoGrow } from './textarea';
 import type { EditorContext, EditorPlugin } from './types';
 
 const TYPES = ['research', 'project'] as const;
@@ -203,10 +204,8 @@ export function createWorkPlugin(): EditorPlugin {
     it.el.classList.toggle('admin-editing', editing);
     if (editing) {
       const ta = it.el.querySelector('textarea')!;
-      const fit = () => { ta.style.height = 'auto'; ta.style.height = `${ta.scrollHeight + 2}px`; };
-      ta.addEventListener('input', fit);
+      autoGrow(ta);
       ta.addEventListener('blur', () => finishEditing(it));
-      requestAnimationFrame(fit);
     }
   }
 

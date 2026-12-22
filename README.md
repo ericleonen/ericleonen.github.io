@@ -94,8 +94,7 @@ small block of YAML, checked as you type. List entries have **↑ ↓** to reord
 and **delete**, and **+ add** appears between them. Saving rewrites `cv.json`
 in its usual format, so `npm run build:cv` (the PDF) still reads it.
 
-On **eric's notes** (`/notes`), the intro text is editable (it's saved to
-`src/content/notes.md`), **+ add note** opens a new note's whole file
+On **eric's notes** (`/notes`), **+ add note** opens a new note's whole file
 from a template (see below), with its URL slug filled in from the title until
 you type your own; saving one new note takes you to its page. Each note in the
 list has **delete** / **restore**. On a note's own page, click it to edit the
